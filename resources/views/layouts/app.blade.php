@@ -12,6 +12,18 @@
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
     </style>
 </head>
+<script>
+document.querySelectorAll('a[href^="' + window.location.origin + '"]').forEach(link => {
+    link.addEventListener('mouseenter', () => {
+        if (link.dataset.prefetched || link.href.includes('logout')) return;
+        const tag = document.createElement('link');
+        tag.rel = 'prefetch';
+        tag.href = link.href;
+        document.head.appendChild(tag);
+        link.dataset.prefetched = '1';
+    }, { passive: true });
+});
+</script>
 <body class="bg-slate-50 text-slate-800 antialiased">
 <div class="min-h-screen flex">
     <!-- Mobile Sidebar Backdrop -->

@@ -3,12 +3,15 @@
 namespace App\Providers;
 
 use App\Models\Product;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    public static ?Collection $sharedLowStock = null;
+
     public function register(): void
     {
         //
@@ -30,23 +33,22 @@ class AppServiceProvider extends ServiceProvider
             }
 
             static $cachedUserId = null;
-            static $lowStockAlerts = null;
 
-            if ($lowStockAlerts === null || $cachedUserId !== auth()->id()) {
+            if (self::$sharedLowStock === null || $cachedUserId !== auth()->id()) {
                 $cachedUserId = auth()->id();
                 try {
-                    $lowStockAlerts = Product::with('latestPrediction')
+                    self::$sharedLowStock = Product::with('latestPrediction')
                         ->whereColumn('stock', '<=', 'min_stock')
                         ->orderBy('stock', 'asc')
                         ->get();
                 } catch (\Throwable $e) {
-                    $lowStockAlerts = collect();
+                    self::$sharedLowStock = collect();
                 }
             }
 
             $view->with([
-                'lowStockAlerts' => $lowStockAlerts,
-                'lowStockCount' => $lowStockAlerts->count(),
+                'lowStockAlerts' => self::$sharedLowStock,
+                'lowStockCount' => self::$sharedLowStock->count(),
             ]);
         });
     }

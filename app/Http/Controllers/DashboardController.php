@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AiPrediction;
 use App\Models\Product;
 use App\Models\StockTransaction;
+use App\Providers\AppServiceProvider;
 use App\Services\InventoryAIService;
 use Carbon\Carbon;
 use Illuminate\View\View;
@@ -13,30 +13,39 @@ class DashboardController extends Controller
 {
     public function index(InventoryAIService $aiService): View
     {
-        // Pastikan prediksi AI tersedia jika tabel masih kosong
-        if (AiPrediction::count() === 0 && Product::count() > 0) {
-            $aiService->analyzeAllProducts();
-        }
-
+        // 1. Ambil seluruh produk + relasinya cukup 1 KALI
         $products = Product::with(['category', 'supplier', 'latestPrediction'])->get();
+
+        // Jalankan prediksi otomatis hanya jika produk ada namun belum punya prediksi sama sekali
+        if ($products->isNotEmpty() && $products->every(fn ($p) => $p->latestPrediction === null)) {
+            $aiService->analyzeAllProducts();
+            $products = Product::with(['category', 'supplier', 'latestPrediction'])->get();
+        }
 
         $totalProducts = $products->count();
         $totalStockUnits = $products->sum('stock');
         $totalAssetValue = $products->sum(fn ($p) => $p->stock * $p->buy_price);
-        $lowStockProducts = $products->filter(fn ($p) => $p->stock <= $p->min_stock)->sortBy('stock');
+        $lowStockProducts = $products->filter(fn ($p) => $p->stock <= $p->min_stock)->sortBy('stock')->values();
 
-        // Estimasi anggaran restock rekomendasi AI
-        $restockRecommendations = AiPrediction::with(['product.supplier'])
-            ->where('recommended_restock_qty', '>', 0)
-            ->orderBy('days_until_stockout', 'asc')
-            ->get();
+        // Setor hasil stok menipis ke AppServiceProvider agar navbar tidak query database lagi
+        AppServiceProvider::$sharedLowStock = $lowStockProducts;
+
+        // 2. Olah rekomendasi restock AI langsung dari koleksi $products (0 query tambahan)
+        $restockRecommendations = $products
+            ->filter(fn ($p) => $p->latestPrediction && $p->latestPrediction->recommended_restock_qty > 0)
+            ->map(function ($p) {
+                $pred = $p->latestPrediction;
+                $pred->setRelation('product', $p);
+                return $pred;
+            })
+            ->sortBy('days_until_stockout')
+            ->values();
 
         $estimatedRestockBudget = $restockRecommendations->sum(function ($pred) {
             return $pred->recommended_restock_qty * ($pred->product->buy_price ?? 0);
         });
 
-        
-        // Data Grafik 14 Hari Terakhir (1 Query Agregasi - Cepat)
+        // 3. Data Grafik 14 Hari Terakhir (1 Query Agregasi)
         $startDate = Carbon::today()->subDays(13)->format('Y-m-d');
         $txSummary = StockTransaction::selectRaw('DATE(transaction_date) as tx_date, type, SUM(quantity) as total_qty')
             ->whereDate('transaction_date', '>=', $startDate)
@@ -64,7 +73,7 @@ class DashboardController extends Controller
         $aiChartQty = $topRestock->pluck('recommended_restock_qty')->values();
         $aiChartCurrent = $topRestock->map(fn ($p) => $p->product->stock ?? 0)->values();
 
-        // Transaksi Terbaru
+        // 4. Transaksi Terbaru
         $recentTransactions = StockTransaction::with(['product', 'user'])
             ->orderBy('transaction_date', 'desc')
             ->orderBy('id', 'desc')
