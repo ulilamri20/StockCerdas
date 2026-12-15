@@ -21,17 +21,23 @@ class AppServiceProvider extends ServiceProvider
         }
 
         View::composer('*', function ($view) {
-            static $lowStockCount = null;
+            static $lowStockAlerts = null;
 
-            if ($lowStockCount === null) {
+            if ($lowStockAlerts === null) {
                 try {
-                    $lowStockCount = Product::whereColumn('stock', '<=', 'min_stock')->count();
+                    $lowStockAlerts = Product::with('latestPrediction')
+                        ->whereColumn('stock', '<=', 'min_stock')
+                        ->orderBy('stock', 'asc')
+                        ->get();
                 } catch (\Throwable $e) {
-                    $lowStockCount = 0;
+                    $lowStockAlerts = collect();
                 }
             }
 
-            $view->with('lowStockCount', $lowStockCount);
+            $view->with([
+                'lowStockAlerts' => $lowStockAlerts,
+                'lowStockCount' => $lowStockAlerts->count(),
+            ]);
         });
     }
 }
