@@ -21,9 +21,19 @@ class AppServiceProvider extends ServiceProvider
         }
 
         View::composer('*', function ($view) {
+            if (!auth()->check()) {
+                $view->with([
+                    'lowStockAlerts' => collect(),
+                    'lowStockCount' => 0,
+                ]);
+                return;
+            }
+
+            static $cachedUserId = null;
             static $lowStockAlerts = null;
 
-            if ($lowStockAlerts === null) {
+            if ($lowStockAlerts === null || $cachedUserId !== auth()->id()) {
+                $cachedUserId = auth()->id();
                 try {
                     $lowStockAlerts = Product::with('latestPrediction')
                         ->whereColumn('stock', '<=', 'min_stock')

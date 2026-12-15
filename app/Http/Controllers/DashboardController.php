@@ -35,7 +35,15 @@ class DashboardController extends Controller
             return $pred->recommended_restock_qty * ($pred->product->buy_price ?? 0);
         });
 
-        // Data Grafik 14 Hari Terakhir (Barang Masuk vs Barang Keluar)
+        
+        // Data Grafik 14 Hari Terakhir (1 Query Agregasi - Cepat)
+        $startDate = Carbon::today()->subDays(13)->format('Y-m-d');
+        $txSummary = StockTransaction::selectRaw('DATE(transaction_date) as tx_date, type, SUM(quantity) as total_qty')
+            ->whereDate('transaction_date', '>=', $startDate)
+            ->groupBy('tx_date', 'type')
+            ->get()
+            ->groupBy('tx_date');
+
         $chartLabels = [];
         $inboundData = [];
         $outboundData = [];
@@ -45,13 +53,9 @@ class DashboardController extends Controller
             $dateStr = $date->format('Y-m-d');
             $chartLabels[] = $date->format('d M');
 
-            $inboundData[] = (int) StockTransaction::where('type', 'in')
-                ->whereDate('transaction_date', $dateStr)
-                ->sum('quantity');
-
-            $outboundData[] = (int) StockTransaction::where('type', 'out')
-                ->whereDate('transaction_date', $dateStr)
-                ->sum('quantity');
+            $dayRecords = $txSummary->get($dateStr, collect());
+            $inboundData[] = (int) ($dayRecords->firstWhere('type', 'in')->total_qty ?? 0);
+            $outboundData[] = (int) ($dayRecords->firstWhere('type', 'out')->total_qty ?? 0);
         }
 
         // Data Grafik Top 6 Rekomendasi Restock AI
