@@ -132,4 +132,14 @@
         const eyeClosed = document.getElementById('eyeClosed');
 
         if (passwordInput.type === 'password') {
-            passwordInput.type = 'text
+            passwordInput.type = 'text';
+            eyeOpen.classList.add('hidden');
+            eyeClosed.classList.remove('hidden');
+        } else {
+            passwordInput.type = 'password';
+            eyeOpen.classList.remove('hidden');
+            eyeClosed.classList.add('hidden');
+        }
+    }
+</script>
+@endsection
