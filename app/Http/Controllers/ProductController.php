@@ -8,6 +8,7 @@ use App\Models\Supplier;
 use App\Services\InventoryAIService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -49,10 +50,17 @@ class ProductController extends Controller
 
     public function store(Request $request, InventoryAIService $aiService): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
-            'category_id' => ['required', 'exists:categories,id'],
-            'supplier_id' => ['required', 'exists:suppliers,id'],
-            'sku' => ['required', 'string', 'max:50', 'unique:products,sku'],
+            'category_id' => ['required', Rule::exists('categories', 'id')->where('user_id', $userId)],
+            'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('user_id', $userId)],
+            'sku' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('products', 'sku')->where('user_id', $userId),
+            ],
             'name' => ['required', 'string', 'max:150'],
             'unit' => ['required', 'string', 'max:30'],
             'buy_price' => ['required', 'numeric', 'min:0'],
@@ -103,10 +111,19 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product, InventoryAIService $aiService): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
-            'category_id' => ['required', 'exists:categories,id'],
-            'supplier_id' => ['required', 'exists:suppliers,id'],
-            'sku' => ['required', 'string', 'max:50', 'unique:products,sku,' . $product->id],
+            'category_id' => ['required', Rule::exists('categories', 'id')->where('user_id', $userId)],
+            'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('user_id', $userId)],
+            'sku' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('products', 'sku')
+                    ->where('user_id', $userId)
+                    ->ignore($product->id),
+            ],
             'name' => ['required', 'string', 'max:150'],
             'unit' => ['required', 'string', 'max:30'],
             'buy_price' => ['required', 'numeric', 'min:0'],

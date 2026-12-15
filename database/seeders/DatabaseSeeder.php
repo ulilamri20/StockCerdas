@@ -10,13 +10,14 @@ use App\Models\User;
 use App\Services\InventoryAIService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Akun Pemilik Toko & Kasir
+        // 1. Akun Pemilik Toko (Akun Demo Utama) & Kasir
         $owner = User::create([
             'name' => 'Ahmad Fauzi',
             'store_name' => 'Toko Sembako Berkah Jaya',
@@ -32,6 +33,10 @@ class DatabaseSeeder extends Seeder
             'role' => 'staff',
             'password' => Hash::make('password'),
         ]);
+
+        // Login sementara sebagai akun demo agar trait BelongsToUser otomatis
+        // mengisi user_id = $owner->id ke seluruh kategori, supplier, produk, & prediksi AI
+        Auth::login($owner);
 
         // 2. Kategori Sembako & Minimarket
         $catBeras = Category::create(['name' => 'Beras & Biji-bijian', 'description' => 'Beras premium, medium, ketan, dan kacang-kacangan']);
@@ -139,5 +144,8 @@ class DatabaseSeeder extends Seeder
 
         // 5. Jalankan Engine Machine Learning untuk menghasilkan prediksi awal
         app(InventoryAIService::class)->analyzeAllProducts();
+
+        // Logout kembali setelah proses seeding selesai
+        Auth::logout();
     }
 }
