@@ -153,7 +153,7 @@
     </style>
 </head>
 <body class="antialiased bg-canvas text-ink">
-<div class="min-h-screen flex">
+<div class="h-screen overflow-hidden flex">
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarBackdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden"></div>
 
@@ -184,8 +184,8 @@
         <div class="sb-store-wrap relative px-3 mb-3 shrink-0">
             <button type="button" id="storeMenuBtn" onclick="toggleStoreMenu(event)" aria-haspopup="true" aria-expanded="false"
                     class="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-black/[0.04] transition-colors duration-150">
-                <span class="min-w-0">
-                    <span class="block text-[13px] font-semibold text-ink truncate leading-tight">{{ auth()->user()->store_name }}</span>
+                <span class="min-w-0 flex-1 text-left">
+                    <span title="{{ auth()->user()->store_name }}" class="block text-[13px] font-semibold text-ink truncate leading-tight">{{ auth()->user()->store_name }}</span>
                     <span class="flex items-center gap-1.5 text-[11px] text-ink2 mt-1">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span> Tersinkron otomatis
                     </span>
@@ -283,10 +283,10 @@
         </div>
     </aside>
 
-    <!-- Main Content Column -->
-    <div class="flex-1 flex flex-col min-w-0">
+    <!-- Main Content Column: satu-satunya area yang scroll vertikal -->
+    <div id="mainScroll" class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
         <!-- Top Header -->
-        <header class="bg-[#F7F8F6]/95 border-b border-line px-4 sm:px-6 h-14 flex items-center justify-between gap-3 sticky top-0 z-20">
+        <header class="bg-[#F7F8F6] border-b border-line px-4 sm:px-6 h-14 shrink-0 flex items-center justify-between gap-3 sticky top-0 z-20">
             <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <button type="button" onclick="handleSidebarToggle()" title="Lipat sidebar (Ctrl+B)" aria-label="Lipat sidebar"
                         class="p-1.5 rounded-lg text-slate-500 hover:bg-black/[0.05] hover:text-ink transition-colors duration-150 shrink-0">
@@ -400,7 +400,7 @@
             @yield('content')
         </main>
 
-        <footer class="px-6 lg:px-8 py-3.5 border-t border-line text-[11px] text-ink2 flex flex-col sm:flex-row items-center justify-between gap-1">
+        <footer class="shrink-0 px-6 lg:px-8 py-3.5 border-t border-line text-[11px] text-ink2 flex flex-col sm:flex-row items-center justify-between gap-1">
             <span><strong class="text-ink font-semibold">StokCerdas</strong> — Manajemen stok &amp; restock untuk toko</span>
             <span class="font-mono tnum">v2.0</span>
         </footer>
@@ -415,7 +415,8 @@
             <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
             <input id="cmdkInput" type="text" placeholder="Cari halaman, produk, atau aksi..." autocomplete="off"
                    class="flex-1 py-3 text-sm text-ink placeholder:text-slate-400 bg-transparent outline-none">
-            <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded border border-line bg-[#F7F8F6] text-ink2">Esc</kbd>
+            <button type="button" id="cmdkClose" onclick="closeCmdk()" title="Tutup (Esc)" aria-label="Tutup pencarian"
+                    class="cursor-interactive cursor-pointer font-mono text-[10px] px-1.5 py-0.5 rounded border border-line bg-[#F7F8F6] text-ink2 hover:bg-slate-100 hover:text-ink hover:border-slate-300 transition-colors duration-150">Esc</button>
         </div>
         <div id="cmdkList" class="max-h-72 overflow-y-auto p-1.5" data-lenis-prevent></div>
     </div>
@@ -460,7 +461,6 @@
     document.addEventListener('keydown', function(e) {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); }
         else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && window.innerWidth >= 1024) { e.preventDefault(); handleSidebarToggle(); }
-        else if (e.key === 'Escape') { closeCmdk(); }
     });
 
     // Command palette: cari halaman, aksi, dan produk dari data yang sedang dimuat halaman
@@ -562,14 +562,23 @@
         cmdkHighlight();
         links[cmdkIndex].scrollIntoView({ block: 'nearest' });
     }
+    // Esc hanya aktif selama command palette terbuka.
+    function cmdkOnKeydown(e) {
+        if (e.key === 'Escape') { e.preventDefault(); closeCmdk(); }
+    }
     function openCmdk() {
         cmdkEl.classList.remove('hidden');
+        document.addEventListener('keydown', cmdkOnKeydown);
         cmdkIndex = 0;
         cmdkInput.value = '';
         renderCmdk('');
         setTimeout(() => cmdkInput.focus(), 0);
     }
-    function closeCmdk() { if (cmdkEl) cmdkEl.classList.add('hidden'); }
+    function closeCmdk() {
+        if (!cmdkEl) return;
+        cmdkEl.classList.add('hidden');
+        document.removeEventListener('keydown', cmdkOnKeydown);
+    }
     if (cmdkInput) {
         cmdkInput.addEventListener('input', () => { cmdkIndex = 0; renderCmdk(cmdkInput.value); });
         cmdkInput.addEventListener('keydown', function(e) {
