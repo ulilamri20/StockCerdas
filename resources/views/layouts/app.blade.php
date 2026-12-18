@@ -14,6 +14,9 @@
             } catch (e) {}
         })();
     </script>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -36,11 +39,12 @@
             }
         }
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    {{-- Optimasi: muat Chart.js hanya di halaman yang memakai grafik --}}
+    @if(request()->routeIs('dashboard', 'products.show', 'ai.*'))
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    @endif
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.31/dist/lenis.css">
+    {{-- Lenis dinonaktifkan agar scroll native browser Windows lebih responsif (tanpa autoRaf loop) --}}
     <style>
         :root {
             color-scheme: light;
@@ -178,7 +182,7 @@
 
         <!-- Store dropdown (menyatu dengan background sidebar) -->
         <div class="sb-store-wrap relative px-3 mb-3 shrink-0">
-            <button type="button" onclick="toggleStoreMenu(event)" aria-haspopup="true" aria-expanded="false"
+            <button type="button" id="storeMenuBtn" onclick="toggleStoreMenu(event)" aria-haspopup="true" aria-expanded="false"
                     class="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-black/[0.04] transition-colors duration-150">
                 <span class="min-w-0">
                     <span class="block text-[13px] font-semibold text-ink truncate leading-tight">{{ auth()->user()->store_name }}</span>
@@ -194,6 +198,11 @@
                     <p class="text-[11px] text-ink2 truncate">{{ auth()->user()->email }}</p>
                 </div>
                 <div class="border-t border-line my-1"></div>
+                <a href="{{ route('profile.edit') }}"
+                   class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] text-ink2 hover:bg-black/[0.04] hover:text-ink transition-colors duration-150">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    Profil &amp; Pengaturan
+                </a>
                 <button type="button" onclick="openCmdk()" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] text-ink2 hover:bg-black/[0.04] hover:text-ink transition-colors duration-150">
                     Cari menu <kbd class="font-mono text-[10px] text-slate-400">⌘K</kbd>
                 </button>
@@ -254,8 +263,14 @@
             </a>
         </nav>
 
-        <!-- Logout (minimal, tanpa kartu profil) -->
-        <div class="px-3 py-3 border-t border-line shrink-0">
+        <!-- Profil & Logout (tetap tampil saat sidebar dilipat 64px) -->
+        <div class="px-3 py-3 border-t border-line shrink-0 space-y-0.5">
+            <a href="{{ route('profile.edit') }}" title="Profil &amp; Akun"
+               class="nav-link group relative border {{ request()->routeIs('profile.*') ? 'bg-white border-line text-ink font-semibold shadow-[0_1px_2px_rgba(15,23,42,.05)]' : 'border-transparent text-slate-500 hover:bg-black/[0.04] hover:text-ink' }}">
+                <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('profile.*') ? 'text-[#059669]' : 'text-slate-400 group-hover:text-ink' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                <span class="sb-label truncate">Profil &amp; Akun</span>
+                <span class="sb-tip">Profil &amp; Akun</span>
+            </a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" title="Keluar"
@@ -424,7 +439,10 @@
     }
     function toggleStoreMenu(e) {
         e.stopPropagation();
-        document.getElementById('storeMenu').classList.toggle('hidden');
+        const sm = document.getElementById('storeMenu');
+        const btn = document.getElementById('storeMenuBtn');
+        const isOpen = !sm.classList.toggle('hidden');
+        if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     }
     function toggleNotif() {
         document.getElementById('notifDropdown').classList.toggle('hidden');
@@ -433,7 +451,11 @@
         const dd = document.getElementById('notifDropdown');
         if (dd && !dd.parentElement.contains(e.target)) dd.classList.add('hidden');
         const sm = document.getElementById('storeMenu');
-        if (sm && !sm.parentElement.contains(e.target)) sm.classList.add('hidden');
+        const btn = document.getElementById('storeMenuBtn');
+        if (sm && !sm.parentElement.contains(e.target)) {
+            sm.classList.add('hidden');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
     });
     document.addEventListener('keydown', function(e) {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); }
@@ -467,6 +489,7 @@
         { group: 'Halaman', label: 'Produk & Stok', hint: 'Semua produk toko', href: "{{ route('products.index') }}" },
         { group: 'Halaman', label: 'Kategori Barang', hint: 'Kelompok produk', href: "{{ route('categories.index') }}" },
         { group: 'Halaman', label: 'Data Supplier', hint: 'Pemasok barang', href: "{{ route('suppliers.index') }}" },
+        { group: 'Halaman', label: 'Profil & Akun', hint: 'Ubah nama, toko & kata sandi', href: "{{ route('profile.edit') }}" },
         { group: 'Aksi', label: '+ Barang Masuk', hint: 'Catat pembelian / restock', href: "{{ route('transactions.create', ['type' => 'in']) }}" },
         { group: 'Aksi', label: '− Barang Keluar', hint: 'Catat penjualan', href: "{{ route('transactions.create', ['type' => 'out']) }}" },
         { group: 'Aksi', label: '+ Tambah Produk', hint: 'Produk baru', href: "{{ route('products.create') }}" },
@@ -590,30 +613,23 @@
         setInterval(tick, 1000);
     })();
 
-    // Prefetch internal links
+    // Prefetch internal links (desktop hover & mobile touchstart)
     document.querySelectorAll('a[href^="' + window.location.origin + '"]').forEach(link => {
-        link.addEventListener('mouseenter', () => {
-            if (link.dataset.prefetched || link.href.includes('logout')) return;
+        const prefetch = () => {
+            if (!link.href || link.href === window.location.href || link.href.includes('#') || link.href.includes('logout')) return;
             const tag = document.createElement('link');
             tag.rel = 'prefetch';
             tag.href = link.href;
             document.head.appendChild(tag);
-            link.dataset.prefetched = '1';
-        }, { passive: true });
+        };
+        link.addEventListener('mouseenter', prefetch, { passive: true, once: true });
+        link.addEventListener('touchstart', prefetch, { passive: true, once: true });
     });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.31/dist/lenis.min.js"></script>
 <script type="module">
     import { animate, scroll, inView } from 'https://cdn.jsdelivr.net/npm/motion@15.0.3/+esm';
     window.motion = { animate, scroll, inView };
-</script>
-<script>
-    if (window.Lenis && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        // lerp 0.16 = responsif untuk wheel mouse Windows; jangan pasang data-lenis-prevent
-        // di container yang cuma overflow-x (tabel) — bikin wheel di atasnya terasa macet.
-        window.lenis = new Lenis({ autoRaf: true, lerp: 0.16, wheelMultiplier: 1, anchors: true });
-    }
 </script>
 @include('layouts.partials.cursor')
 @stack('scripts')
