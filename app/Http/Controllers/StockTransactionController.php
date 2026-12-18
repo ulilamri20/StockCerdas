@@ -16,7 +16,7 @@ class StockTransactionController extends Controller
     {
         $query = StockTransaction::with(['product.category', 'user']);
 
-        if ($request->filled('type') && in_array($request->input('type'), ['in', 'out'])) {
+        if ($request->filled('type') && in_array($request->input('type'), ['in', 'out'], true)) {
             $query->where('type', $request->input('type'));
         }
 
@@ -31,9 +31,18 @@ class StockTransactionController extends Controller
 
         $products = Product::orderBy('name')->get();
 
-        $totalIn = StockTransaction::where('type', 'in')->sum('quantity');
-        $totalOut = StockTransaction::where('type', 'out')->sum('quantity');
-        $revenueOut = StockTransaction::where('type', 'out')->sum('total_price');
+        // 3 query sum() digabung jadi 1 query (kompatibel PostgreSQL Supabase & MySQL/SQLite lokal)
+        $summary = StockTransaction::query()
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN type = 'in' THEN quantity ELSE 0 END), 0) AS total_in,
+                COALESCE(SUM(CASE WHEN type = 'out' THEN quantity ELSE 0 END), 0) AS total_out,
+                COALESCE(SUM(CASE WHEN type = 'out' THEN total_price ELSE 0 END), 0) AS revenue_out
+            ")
+            ->first();
+
+        $totalIn = (int) ($summary->total_in ?? 0);
+        $totalOut = (int) ($summary->total_out ?? 0);
+        $revenueOut = (float) ($summary->revenue_out ?? 0);
 
         return view('transactions.index', compact(
             'transactions',
@@ -48,9 +57,23 @@ class StockTransactionController extends Controller
     {
         $products = Product::with('category')->orderBy('name')->get();
         $selectedProductId = $request->input('product_id');
-        $defaultType = $request->input('type', 'out');
+        $defaultType = in_array($request->input('type'), ['in', 'out'], true)
+            ? $request->input('type')
+            : 'out';
 
-        return view('transactions.create', compact('products', 'selectedProductId', 'defaultType'));
+        $rawQty = $request->input('quantity');
+        $suggestedQty = (is_numeric($rawQty) && (int) $rawQty > 0)
+            ? (int) $rawQty
+            : null;
+        $defaultQty = $suggestedQty ?? 1;
+
+        return view('transactions.create', compact(
+            'products',
+            'selectedProductId',
+            'defaultType',
+            'defaultQty',
+            'suggestedQty'
+        ));
     }
 
     public function store(Request $request, InventoryAIService $aiService): RedirectResponse

@@ -155,7 +155,11 @@
                 </div>
                 <div class="flex items-center justify-between md:justify-end gap-3 shrink-0 pl-[54px] md:pl-0">
                     @if($qty > 0)
-                        <span class="px-2.5 py-1.5 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] text-xs font-mono font-medium text-[#4338CA] tnum whitespace-nowrap">Beli +{{ $qty }} {{ $p->unit }}</span>
+                        <a href="{{ route('transactions.create', ['product_id' => $p->id, 'type' => 'in', 'quantity' => $qty]) }}"
+                           title="Catat pembelian dengan saran jumlah {{ $qty }} {{ $p->unit }} (masih bisa diubah)"
+                           class="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] text-xs font-mono font-medium text-[#4338CA] tnum whitespace-nowrap hover:opacity-80 active:scale-[0.98] transition focus:outline-none focus:ring-2 focus:ring-indigo-500/25">
+                            Beli +{{ $qty }} {{ $p->unit }}
+                        </a>
                         <div class="text-right">
                             <p class="text-[11px] text-ink2">Perkiraan</p>
                             <p class="text-[13px] font-semibold text-ink font-mono tnum">Rp {{ number_format((float) $row['estimated_cost'], 0, ',', '.') }}</p>

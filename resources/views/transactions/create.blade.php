@@ -40,7 +40,7 @@
             </div>
 
             <div>
-                <label class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Pilih Produk *</label>
+                <label for="productSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Pilih Produk *</label>
                 <select name="product_id" id="productSelect" required onchange="updatePrice()"
                         class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition">
                     <option value="">-- Pilih Barang --</option>
@@ -60,18 +60,23 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Jumlah Kuantitas *</label>
-                    <input type="number" name="quantity" id="qtyInput" value="{{ old('quantity', 1) }}" required min="1" oninput="calcTotal()"
+                    <label for="qtyInput" class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Jumlah Kuantitas *</label>
+                    <input type="number" name="quantity" id="qtyInput" value="{{ old('quantity', $defaultQty ?? 1) }}" required min="1" oninput="calcTotal()"
                            class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm font-semibold text-ink tnum focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition">
+                    @if(!empty($suggestedQty))
+                        <p id="aiQtyHint" class="text-[11px] text-[#4338CA] font-medium mt-1.5 tnum">
+                            Saran AI: +{{ $suggestedQty }} — bebas diubah
+                        </p>
+                    @endif
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Harga Satuan (Rp) *</label>
+                    <label for="priceInput" class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Harga Satuan (Rp) *</label>
                     <input type="number" name="unit_price" id="priceInput" value="{{ old('unit_price', 0) }}" required min="0" oninput="calcTotal()"
                            class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink tnum focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Tanggal Transaksi *</label>
-                    <input type="date" name="transaction_date" value="{{ old('transaction_date', date('Y-m-d')) }}" required
+                    <label for="transactionDate" class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Tanggal Transaksi *</label>
+                    <input type="date" id="transactionDate" name="transaction_date" value="{{ old('transaction_date', date('Y-m-d')) }}" required
                            class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition">
                 </div>
             </div>
@@ -82,8 +87,8 @@
             </div>
 
             <div>
-                <label class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Catatan (Opsional)</label>
-                <input type="text" name="notes" value="{{ old('notes') }}" placeholder="Contoh: Penjualan harian / Kulakan dari supplier"
+                <label for="notesInput" class="block text-[11px] font-semibold uppercase tracking-wider text-ink2 mb-1.5">Catatan (Opsional)</label>
+                <input type="text" id="notesInput" name="notes" value="{{ old('notes') }}" placeholder="Contoh: Penjualan harian / Kulakan dari supplier"
                        class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition">
             </div>
 
@@ -100,22 +105,37 @@
 </div>
 
 <script>
+    const initialProductId = @json((string) old('product_id', $selectedProductId ?? ''));
+
     function updatePrice() {
         const sel = document.getElementById('productSelect');
         const opt = sel.options[sel.selectedIndex];
-        if (!opt || !opt.value) return;
         const isIn = document.getElementById('typeIn').checked;
+        const aiHint = document.getElementById('aiQtyHint');
+
+        if (aiHint) {
+            aiHint.classList.toggle('hidden', !isIn || sel.value !== initialProductId);
+        }
+
+        if (!opt || !opt.value) {
+            document.getElementById('stockHint').textContent = '';
+            calcTotal();
+            return;
+        }
+
         const price = isIn ? opt.dataset.buy : opt.dataset.sell;
         document.getElementById('priceInput').value = price;
         document.getElementById('stockHint').textContent = `Stok tersedia saat ini: ${opt.dataset.stock} ${opt.dataset.unit}`;
         calcTotal();
     }
+
     function calcTotal() {
         const qty = parseFloat(document.getElementById('qtyInput').value) || 0;
         const price = parseFloat(document.getElementById('priceInput').value) || 0;
         const total = qty * price;
         document.getElementById('totalDisplay').textContent = 'Rp ' + total.toLocaleString('id-ID');
     }
+
     window.addEventListener('DOMContentLoaded', updatePrice);
 </script>
 @endsection
