@@ -203,7 +203,7 @@
                 <div class="pt-1">
                     <button type="submit"
                             @if($isDemoAccount) disabled @endif
-                            class="w-full sm:w-auto px-4 py-2 rounded-lg bg-white border border-line hover:bg-slate-50 text-ink text-xs font-semibold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed">
+                             class="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed">
                         Perbarui Kata Sandi
                     </button>
                 </div>
