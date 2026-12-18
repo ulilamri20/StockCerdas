@@ -56,7 +56,13 @@
             </div>
         @endif
 
-        @if($errors->any())
+        @if(session('error'))
+            <div class="mb-4 p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        @if($errors->any() && !session('error'))
             <div class="mb-4 p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs font-semibold">
                 {{ $errors->first() }}
             </div>
@@ -65,7 +71,7 @@
         <form method="POST" action="{{ route('login.post') }}" class="space-y-4">
             @csrf
             <div>
-                <label class="block text-xs font-medium text-ink2 mb-1.5">Alamat Email</label>
+                <label for="email" class="block text-xs font-medium text-ink2 mb-1.5">Alamat Email</label>
                 <input type="email" id="email" name="email" value="{{ old('email', 'admin@stokcerdas.id') }}" required
                        class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
             </div>
@@ -138,6 +144,31 @@
             eyeOpen.classList.remove('hidden');
             eyeClosed.classList.add('hidden');
         }
+    }
+
+    const loginForm = document.querySelector('form[action="{{ route('login.post') }}"]');
+    const loginBtn = loginForm?.querySelector('button[type="submit"]');
+
+    if (loginForm && loginBtn) {
+        let isSubmitting = false;
+
+        loginForm.addEventListener('submit', (e) => {
+            if (isSubmitting) {
+                e.preventDefault();
+                return;
+            }
+            isSubmitting = true;
+            loginBtn.disabled = true;
+            loginBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            loginBtn.textContent = 'Memproses...';
+        });
+
+        window.addEventListener('pageshow', () => {
+            isSubmitting = false;
+            loginBtn.disabled = false;
+            loginBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            loginBtn.textContent = 'Masuk Sekarang →';
+        });
     }
 </script>
 @endsection
