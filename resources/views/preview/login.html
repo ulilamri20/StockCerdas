@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Pemilik Toko — StokCerdas</title>
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('sc-theme');
+                if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                if (t === 'dark') document.documentElement.classList.add('dark');
+            } catch (e) {}
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+                    },
+                    colors: {
+                        canvas: 'var(--canvas)', ink: 'var(--ink)', ink2: 'var(--ink2)', line: 'var(--line)',
+                    },
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { color-scheme: light; --canvas: #F7F8F6; --card: #FFFFFF; --line: #E6E8EB; --ink: #0F172A; --ink2: #64748B; --spot: 52, 211, 153; }
+        html.dark { color-scheme: dark; --canvas: #0E1210; --card: #151B18; --line: #242E29; --ink: #F1F5F3; --ink2: #9CA8A1; --spot: 52, 211, 153; }
+        html { background: var(--canvas); }
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); background: var(--canvas); }
+        .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+
+        html.dark [class~="bg-white"] { background-color: var(--card); }
+        html.dark [class~="bg-ink"] { background-color: #132A21; color: #34D399; }
+        html.dark [class~="bg-[#F7F8F6]"] { background-color: #1A221E; }
+        html.dark [class~="bg-[#FEF2F2]"] { background-color: #2D1517; }
+        html.dark [class~="bg-[#ECFDF5]"] { background-color: #122920; }
+        html.dark [class~="hover:bg-slate-800"]:hover { background-color: #1F2A24; }
+        html.dark [class~="border-[#A7F3D0]"] { border-color: #1F4D3B; }
+        html.dark [class~="border-[#FECACA]"] { border-color: #5C2327; }
+        html.dark [class~="text-[#059669]"], html.dark [class~="text-[#047857]"], html.dark [class~="text-[#065F46]"] { color: #34D399; }
+        html.dark [class~="text-[#991B1B]"] { color: #F87171; }
+        html.dark [class~="text-slate-400"] { color: #7E8B84; }
+        html.dark [class~="to-[#E7F5EE]"] { --tw-gradient-to: #16211B var(--tw-gradient-to-position); }
+        html.dark [class~="from-[#F7F8F6]"] { --tw-gradient-from: #111714 var(--tw-gradient-from-position); }
+        html.dark [class~="via-[#F2F8F5]"] { --tw-gradient-stops: var(--tw-gradient-from), #131B17 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-canvas text-ink flex items-center justify-center p-4">
+    <button type="button" id="themeToggle" onclick="toggleTheme()" title="Mode gelap" aria-label="Ganti mode terang/gelap"
+            class="fixed top-4 right-4 z-20 p-2 rounded-[10px] border border-line bg-white text-slate-600 hover:bg-[#F7F8F6] transition-colors duration-150">
+        <svg id="iconMoon" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg id="iconSun" class="w-[18px] h-[18px] hidden" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.22 4.22l1.06 1.06M18.72 18.72l1.06 1.06M3 12h1.5M19.5 12H21M4.22 19.78l1.06-1.06M18.72 5.28l1.06-1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+    </button>
+    <div class="w-full max-w-4xl">
+        <div class="card overflow-hidden grid grid-cols-1 lg:grid-cols-12" style="border-radius: 14px;">
+    <!-- Left Branding Panel -->
+    <div class="lg:col-span-6 bg-gradient-to-br from-[#F7F8F6] via-[#F2F8F5] to-[#E7F5EE] border-b lg:border-b-0 lg:border-r border-line p-8 sm:p-10 flex flex-col justify-between">
+        <div>
+            <div class="inline-flex items-center gap-2.5 mb-8">
+                <div class="w-7 h-7 rounded-md bg-ink text-white flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                </div>
+                <div>
+                    <span class="text-[17px] font-semibold tracking-tight block leading-none text-ink">StokCerdas</span>
+                    <span class="text-[10px] text-[#059669] font-semibold uppercase tracking-wider">Manajemen Stok Toko</span>
+                </div>
+            </div>
+
+            <h2 class="text-[22px] sm:text-[26px] font-bold tracking-tight text-ink leading-tight">
+                Tahu barang apa yang perlu dibeli besok.
+            </h2>
+            <p class="text-ink2 text-sm mt-3 leading-relaxed">
+                Dirancang untuk pemilik toko sembako, kelontong, dan UMKM agar tidak kehabisan barang laris atau kelebihan belanja stok.
+            </p>
+
+            <div class="mt-7 space-y-2.5 text-[13px] text-ink">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#059669] shrink-0"></span>
+                    <span>Catat barang masuk &amp; keluar</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0"></span>
+                    <span>Peringatan otomatis saat stok menipis</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#4F46E5] shrink-0"></span>
+                    <span>Daftar belanja yang disarankan</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-10 pt-5 border-t border-line text-[11px] text-ink2">
+            Sistem Informasi Inventaris UMKM
+        </div>
+    </div>
+
+    <!-- Right Login Form -->
+    <div class="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-center bg-white">
+        <div class="mb-6">
+            <h3 class="text-xl font-bold tracking-tight text-ink">Masuk ke Dashboard</h3>
+            <p class="text-sm text-ink2 mt-1">Masukkan akun pemilik toko atau kasir Anda.</p>
+        </div>
+
+        
+        
+        <form method="GET" action="index.html" onsubmit="event.preventDefault(); window.location.href='index.html';" class="space-y-4">
+            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">            <div>
+                <label class="block text-xs font-medium text-ink2 mb-1.5">Alamat Email</label>
+                <input type="email" id="email" name="email" value="admin@stokcerdas.id" required
+                       class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
+            </div>
+
+            <div>
+                <label for="password" class="block text-xs font-medium text-ink2 mb-1.5">Kata Sandi</label>
+                <div class="relative">
+                    <input type="password" id="password" name="password" value="password" required
+                           class="w-full pl-3.5 pr-11 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
+                    <button type="button" onclick="togglePassword()"
+                            title="Lihat / Sembunyikan Kata Sandi"
+                            class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-ink transition focus:outline-none">
+                        <svg id="eyeOpen" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <svg id="eyeClosed" class="w-[18px] h-[18px] hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+                <label class="inline-flex items-center gap-2 text-ink2 cursor-pointer">
+                    <input type="checkbox" name="remember" checked class="rounded border-line text-emerald-600">
+                    <span>Ingat sesi saya</span>
+                </label>
+                <button type="button" onclick="fillDemo()" class="text-[#047857] hover:underline font-semibold">
+                    Isi Akun Demo
+                </button>
+            </div>
+
+            <button type="submit"
+                    class="w-full py-2.5 rounded-[10px] bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm">
+                Masuk Sekarang →
+            </button>
+        </form>
+
+        <!-- Demo Credentials Box -->
+        <div class="mt-5 p-3.5 rounded-lg bg-[#F7F8F6] border border-line text-xs text-ink2">
+            <p class="font-semibold text-ink mb-1">Akun Demo:</p>
+            <p>Email: <code class="px-1.5 py-0.5 bg-white border border-line rounded font-mono text-ink">admin@stokcerdas.id</code></p>
+            <p class="mt-1">Password: <code class="px-1.5 py-0.5 bg-white border border-line rounded font-mono text-ink">password</code></p>
+        </div>
+
+        <p class="mt-5 text-center text-xs text-ink2">
+            Belum memiliki akun toko?
+            <a href="register.html" class="text-[#047857] font-semibold hover:underline">Daftar Toko Baru</a>
+        </p>
+    </div>
+</div>
+<script>
+    function fillDemo() {
+        document.getElementById('email').value = 'admin@stokcerdas.id';
+        document.getElementById('password').value = 'password';
+    }
+
+    function togglePassword() {
+        const passwordInput = document.getElementById('password');
+        const eyeOpen = document.getElementById('eyeOpen');
+        const eyeClosed = document.getElementById('eyeClosed');
+
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            eyeOpen.classList.add('hidden');
+            eyeClosed.classList.remove('hidden');
+        } else {
+            passwordInput.type = 'password';
+            eyeOpen.classList.remove('hidden');
+            eyeClosed.classList.add('hidden');
+        }
+    }
+</script>
+    </div>
+    <script>
+        const rootEl = document.documentElement;
+        function syncThemeIcons() {
+            const dark = rootEl.classList.contains('dark');
+            const sun = document.getElementById('iconSun'), moon = document.getElementById('iconMoon'), btn = document.getElementById('themeToggle');
+            if (sun) sun.classList.toggle('hidden', !dark);
+            if (moon) moon.classList.toggle('hidden', dark);
+            if (btn) { btn.title = dark ? 'Mode terang' : 'Mode gelap'; btn.setAttribute('aria-label', btn.title); }
+        }
+        function toggleTheme() {
+            const dark = !rootEl.classList.contains('dark');
+            rootEl.classList.toggle('dark', dark);
+            try { localStorage.setItem('sc-theme', dark ? 'dark' : 'light'); } catch (e) {}
+            syncThemeIcons();
+        }
+        syncThemeIcons();
+    </script>
+    <style>
+    .cursor-interactive {
+        transition: transform .15s ease-out, background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out, box-shadow .15s ease-out !important;
+    }
+    .cursor-interactive:hover {
+        transform: scale(1.01);
+        background-image: radial-gradient(60px circle at var(--x, 50%) var(--y, 50%), rgba(52, 211, 153, .18), transparent 80%);
+        background-repeat: no-repeat;
+    }
+    /* Sel KPI bergradasi: lapisi spotlight di atas gradasinya, jangan ditimpa */
+    .stat-cell.cursor-interactive[class~="bg-gradient-to-br"]:hover {
+        background-image: radial-gradient(60px circle at var(--x, 50%) var(--y, 50%), rgba(52, 211, 153, .18), transparent 80%), linear-gradient(to bottom right, var(--tw-gradient-stops));
+    }
+    .stat-cell:hover { z-index: 2; }
+    @media (prefers-reduced-motion: reduce) {
+        .cursor-interactive:hover,
+        .stat-cell.cursor-interactive[class~="bg-gradient-to-br"]:hover { transform: none; background-image: none; }
+    }
+</style>
+<script>
+(function () {
+    const rootEl = document.documentElement;
+    const selector = 'a, button, [role="tab"], tbody tr, .stat-cell, .p-row, .nav-link, .sb-item';
+    const mark = el => { if (el && el.classList) el.classList.add('cursor-interactive'); };
+    // Semua elemen klik yang sudah ada di DOM (sidebar, header, tab, tombol, drawer, modal, baris tabel, sel KPI)
+    document.querySelectorAll(selector).forEach(mark);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.addEventListener('mousemove', function (e) {
+        // Pelacak kursor global di root layout: selalu aktif di halaman mana pun
+        rootEl.style.setProperty('--cursor-x', e.clientX + 'px');
+        rootEl.style.setProperty('--cursor-y', e.clientY + 'px');
+        if (reduceMotion || !e.target.closest) return;
+        // Elemen yang dibuat belakangan (mis. hasil pencarian ⌘K) ikut mendapat class saat disentuh kursor
+        let el = e.target.closest('.cursor-interactive');
+        if (!el) { el = e.target.closest(selector); mark(el); }
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--x', (e.clientX - r.left) + 'px');
+        el.style.setProperty('--y', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+})();
+</script>
+</body>
+</html>

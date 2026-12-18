@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Ringkasan — StokCerdas AI</title>
+    <!-- Terapkan tema tersimpan sebelum render supaya tidak berkedip -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('sc-theme');
+                if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                if (t === 'dark') document.documentElement.classList.add('dark');
+            } catch (e) {}
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        canvas: 'var(--canvas)',
+                        ink: 'var(--ink)',
+                        ink2: 'var(--ink2)',
+                        line: 'var(--line)',
+                    },
+                    boxShadow: {
+                        soft: '0 1px 3px rgba(15,23,42,.04), 0 10px 30px -18px rgba(15,23,42,.12)',
+                    },
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.31/dist/lenis.css">
+    <style>
+        :root {
+            color-scheme: light;
+            --canvas: #F7F8F6; --card: #FFFFFF; --line: #E6E8EB; --ink: #0F172A; --ink2: #64748B;
+            --spot: 52, 211, 153;
+        }
+        html.dark {
+            color-scheme: dark;
+            --canvas: #0E1210; --card: #151B18; --line: #242E29; --ink: #F1F5F3; --ink2: #9CA8A1;
+            --spot: 52, 211, 153;
+        }
+        html { background: var(--canvas); }
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); background: var(--canvas); }
+        .tnum { font-variant-numeric: tabular-nums; }
+        .card {
+            background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15,23,42,.04);
+        }
+        /* Tanpa backdrop-filter: blur di elemen sticky bikin scroll tersendat di browser Windows. */
+        .glass { background: rgba(255,255,255,.96); }
+        html.dark .glass { background: rgba(14,18,16,.96); }
+        .stock-bar { height: 5px; border-radius: 9999px; background: #EEF0F2; overflow: hidden; }
+        .stock-bar > span { display: block; height: 100%; width: 0; border-radius: 9999px; transition: width .5s ease-out; }
+        @keyframes livePulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+        .live-dot { animation: livePulse 1.8s ease-in-out infinite; }
+        .nav-link { display: flex; align-items: center; gap: .625rem; padding: .45rem .625rem; border-radius: 8px; font-size: .8125rem; font-weight: 500; line-height: 1.25rem; transition: transform .12s ease-out, background-color .15s ease-out, color .15s ease-out, border-color .15s ease-out; }
+        .tab-btn { transition: background-color .15s ease-out, color .15s ease-out; }
+        input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
+
+        /* Dark mode: override kelas warna terang yang dipakai lintas halaman */
+        html.dark [class~="bg-white"] { background-color: var(--card); }
+        html.dark [class~="bg-ink"] { background-color: #132A21; color: #34D399; }
+        html.dark [class~="bg-[#F7F8F6]"] { background-color: var(--canvas); }
+        html.dark [class~="bg-[#F7F8F6]/95"] { background-color: rgba(14,18,16,.95); }
+        html.dark [class~="bg-[#FAFAF9]"], html.dark [class~="bg-[#F8FAFC]"], html.dark [class~="bg-slate-50"] { background-color: #1A221E; }
+        html.dark [class~="bg-slate-100"] { background-color: #1F2925; }
+        html.dark [class~="bg-[#EEF0F2]"] { background-color: #242E29; }
+        html.dark [class~="bg-[#ECFDF5]"], html.dark [class~="bg-emerald-50"] { background-color: #122920; }
+        html.dark [class~="bg-[#FEF2F2]"], html.dark [class~="bg-rose-50"] { background-color: #2D1517; }
+        html.dark [class~="bg-[#FFF7F7]"] { background-color: #211517; }
+        html.dark [class~="bg-[#FFFBEB]"] { background-color: #2B2112; }
+        html.dark [class~="bg-[#EEF2FF]"] { background-color: #1B2238; }
+        html.dark [class~="bg-rose-100"] { background-color: #5C2327; }
+        html.dark [class~="bg-slate-900/20"], html.dark [class~="bg-slate-900/25"], html.dark [class~="bg-slate-900/30"] { background-color: rgba(0,0,0,.55); }
+        html.dark [class~="hover:bg-[#FAFAF9]"]:hover, html.dark [class~="hover:bg-slate-50"]:hover, html.dark [class~="hover:bg-slate-100"]:hover, html.dark [class~="hover:bg-[#F7F8F6]"]:hover, html.dark [class~="hover:bg-black/[0.04]"]:hover, html.dark [class~="hover:bg-black/[0.05]"]:hover { background-color: rgba(255,255,255,.05) !important; }
+        html.dark [class~="hover:bg-slate-50/70"]:hover { background-color: rgba(255,255,255,.04); }
+        html.dark [class~="hover:bg-[#FEF2F2]"]:hover { background-color: #2D1517; }
+        html.dark [class~="hover:bg-emerald-100"]:hover { background-color: #1A3A2E; }
+        html.dark [class~="hover:bg-rose-100"]:hover { background-color: #4A1F22; }
+        html.dark [class~="hover:bg-slate-800"]:hover { background-color: #1F2A24; }
+        html.dark [class~="hover:border-slate-300"]:hover, html.dark [class~="hover:border-slate-300/80"]:hover { border-color: #3A4A41; }
+        html.dark [class~="border-[#A7F3D0]"], html.dark [class~="border-emerald-200"] { border-color: #1F4D3B; }
+        html.dark [class~="border-[#FECACA]"], html.dark [class~="border-rose-100"], html.dark [class~="border-rose-200"] { border-color: #5C2327; }
+        html.dark [class~="border-[#FDE68A]"] { border-color: #59411B; }
+        html.dark [class~="border-[#C7D2FE]"] { border-color: #2E3A5C; }
+        html.dark [class~="border-slate-100"], html.dark [class~="border-slate-200"] { border-color: #242E29; }
+        html.dark [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) { border-color: #242E29; }
+        html.dark [class~="text-[#0F172A]"] { color: var(--ink); }
+        html.dark [class~="text-slate-400"], html.dark [class~="placeholder:text-slate-400"]::placeholder { color: #7E8B84; }
+        html.dark [class~="text-slate-500"] { color: #9CA8A1; }
+        html.dark [class~="text-slate-600"] { color: #B7C2BC; }
+        html.dark [class~="text-[#059669]"], html.dark [class~="text-[#059669]/60"], html.dark [class~="text-[#047857]"], html.dark [class~="text-[#065F46]"], html.dark [class~="text-[#065F46]/75"], html.dark [class~="text-[#065F46]/80"], html.dark [class~="text-emerald-600"], html.dark [class~="text-emerald-700"], html.dark [class~="text-emerald-800"], html.dark [class~="hover:text-[#047857]"]:hover { color: #34D399; }
+        html.dark [class~="text-[#DC2626]"], html.dark [class~="text-[#B91C1C]"], html.dark [class~="text-[#B91C1C]/80"], html.dark [class~="text-[#B91C1C]/85"], html.dark [class~="text-[#991B1B]"], html.dark [class~="text-[#7F1D1D]"], html.dark [class~="text-rose-600"], html.dark [class~="text-rose-700"], html.dark [class~="text-rose-800"] { color: #F87171; }
+        html.dark [class~="hover:text-rose-900"]:hover { color: #FCA5A5; }
+        html.dark [class~="text-[#D97706]"], html.dark [class~="text-[#92400E]"], html.dark [class~="text-[#92400E]/75"], html.dark [class~="text-[#92400E]/80"], html.dark [class~="text-[#92400E]/85"], html.dark [class~="text-[#B45309]"], html.dark [class~="text-[#78350F]"] { color: #FBBF24; }
+        html.dark [class~="text-[#4F46E5]"], html.dark [class~="text-[#4338CA]"], html.dark [class~="text-[#3730A3]"], html.dark [class~="text-[#3730A3]/75"], html.dark [class~="text-indigo-600"] { color: #A5B4FC; }
+        html.dark [class~="to-white"] { --tw-gradient-to: var(--card) var(--tw-gradient-to-position); }
+        html.dark [class~="from-[#FEE2E2]"] { --tw-gradient-from: #2D1517 var(--tw-gradient-from-position); }
+        html.dark [class~="via-[#FEF2F2]"] { --tw-gradient-stops: var(--tw-gradient-from), #2D1517 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+        html.dark [class~="from-[#FEF3C7]"] { --tw-gradient-from: #2B2112 var(--tw-gradient-from-position); }
+        html.dark [class~="via-[#FFFBEB]"] { --tw-gradient-stops: var(--tw-gradient-from), #2B2112 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+        html.dark [class~="from-[#D1FAE5]"] { --tw-gradient-from: #122920 var(--tw-gradient-from-position); }
+        html.dark [class~="via-[#ECFDF5]"] { --tw-gradient-stops: var(--tw-gradient-from), #122920 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+        html.dark [class~="from-[#E0E7FF]"] { --tw-gradient-from: #1B2238 var(--tw-gradient-from-position); }
+        html.dark [class~="via-[#EEF2FF]"] { --tw-gradient-stops: var(--tw-gradient-from), #1B2238 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+        html.dark [class~="from-[#F7F8F6]"] { --tw-gradient-from: #111714 var(--tw-gradient-from-position); }
+        html.dark [class~="via-[#F2F8F5]"] { --tw-gradient-stops: var(--tw-gradient-from), #131B17 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+        html.dark [class~="to-[#E7F5EE]"] { --tw-gradient-to: #16211B var(--tw-gradient-to-position); }
+        html.dark .nav-link[class~="bg-white"] { background-color: #132A21; border-color: #1F4D3B; }
+
+        /* Collapsible sidebar: 220px <-> 64px, 200ms. Aturan hanya aktif di desktop; mobile tetap 220px. */
+        #sidebar { width: 220px; transition: width .2s ease, transform .2s ease; }
+        .sb-tip { display: none; }
+        @media (min-width: 1024px) {
+            #sidebar.collapsed { width: 64px; }
+            #sidebar.collapsed .sb-label { display: none !important; }
+            #sidebar.collapsed .sb-heading { height: 6px; padding: 0; margin: 0; overflow: hidden; color: transparent; }
+            #sidebar.collapsed .sb-brand { justify-content: center; padding-left: 0; padding-right: 0; }
+            #sidebar.collapsed .sb-brand a { justify-content: center; }
+            #sidebar.collapsed .sb-item { justify-content: center; padding-left: 0; padding-right: 0; }
+            #sidebar.collapsed .sb-nav { overflow: visible; padding-left: .75rem; padding-right: .75rem; }
+            #sidebar.collapsed .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+            #sidebar.collapsed .sb-badge { display: none; }
+            #sidebar.collapsed .sb-tip {
+                display: block; position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+                z-index: 60; white-space: nowrap; pointer-events: none; opacity: 0;
+                background: #0F172A; color: #fff; font-size: 11px; font-weight: 500; line-height: 1;
+                padding: 6px 8px; border-radius: 6px; transition: opacity .15s ease-out;
+            }
+            #sidebar.collapsed .group:hover > .sb-tip { opacity: 1; }
+            #sidebar.collapsed .sb-store-wrap { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+        }
+    </style>
+</head>
+<body class="antialiased bg-canvas text-ink">
+<div class="min-h-screen flex">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar (collapsible: 220px <-> 64px) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 h-screen inset-y-0 left-0 z-40 bg-[#F7F8F6] border-r border-line flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0">
+        <!-- Brand -->
+        <div class="sb-brand h-14 px-4 flex items-center justify-between shrink-0">
+            <a href="index.html" class="flex items-center gap-2.5 min-w-0" title="StokCerdas">
+                <div class="w-6 h-6 rounded-md bg-ink flex items-center justify-center text-white shrink-0">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                </div>
+                <span class="sb-label text-ink font-semibold text-[15px] tracking-tight truncate">StokCerdas</span>
+            </a>
+            <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-ink hover:bg-black/[0.04] transition-colors duration-150" aria-label="Tutup menu">✕</button>
+        </div>
+
+        <!-- Search trigger (⌘K) -->
+        <div class="px-3 mb-2 shrink-0">
+            <button type="button" onclick="openCmdk()" title="Cari (Ctrl+K)"
+                    class="sb-item w-full flex items-center gap-2 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink2 hover:border-slate-300 hover:text-ink transition-colors duration-150">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <span class="sb-label flex-1 text-left">Cari...</span>
+                <kbd class="sb-label font-mono text-[10px] px-1.5 py-0.5 rounded border border-line bg-[#F7F8F6] text-ink2 leading-none">⌘K</kbd>
+            </button>
+        </div>
+
+        <!-- Store dropdown (menyatu dengan background sidebar) -->
+        <div class="sb-store-wrap relative px-3 mb-3 shrink-0">
+            <button type="button" onclick="toggleStoreMenu(event)" aria-haspopup="true" aria-expanded="false"
+                    class="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-black/[0.04] transition-colors duration-150">
+                <span class="min-w-0">
+                    <span class="block text-[13px] font-semibold text-ink truncate leading-tight">Toko Sembako Makmur</span>
+                    <span class="flex items-center gap-1.5 text-[11px] text-ink2 mt-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span> Tersinkron otomatis
+                    </span>
+                </span>
+                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div id="storeMenu" class="hidden absolute left-3 right-3 top-full mt-1 bg-white border border-line rounded-xl shadow-lg p-1.5 z-50">
+                <div class="px-2.5 py-2">
+                    <p class="text-[13px] font-semibold text-ink truncate">Hardinas Yunanda</p>
+                    <p class="text-[11px] text-ink2 truncate">owner@stokcerdas.id</p>
+                </div>
+                <div class="border-t border-line my-1"></div>
+                <button type="button" onclick="openCmdk()" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] text-ink2 hover:bg-black/[0.04] hover:text-ink transition-colors duration-150">
+                    Cari menu <kbd class="font-mono text-[10px] text-slate-400">⌘K</kbd>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="sb-nav flex-1 px-3 pb-2 overflow-y-auto space-y-0.5">
+            <p class="sb-heading px-2 pt-2 pb-1.5 text-[11px] font-medium text-slate-400">Operasional</p>
+
+            <a href="index.html" title="Dashboard"
+               class="nav-link group relative border border-transparent text-slate-600 hover:bg-black/[0.04] hover:text-ink">
+                <svg class="w-4 h-4 shrink-0 text-slate-400 group-hover:text-ink" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span class="sb-label truncate">Dashboard</span>
+                <span class="sb-tip">Dashboard</span>
+            </a>
+
+            <a href="ai.html" title="Restock AI"
+               class="nav-link group relative border border-transparent text-slate-600 hover:bg-black/[0.04] hover:text-ink">
+                <svg class="w-4 h-4 shrink-0 text-slate-400 group-hover:text-ink" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                <span class="sb-label truncate">Restock AI</span>
+                <span class="sb-tip">Restock AI</span>
+            </a>
+
+            <a href="transactions.html" title="Barang Masuk &amp; Keluar"
+               class="nav-link group relative border border-transparent text-slate-600 hover:bg-black/[0.04] hover:text-ink">
+                <svg class="w-4 h-4 shrink-0 text-slate-400 group-hover:text-ink" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+                <span class="sb-label truncate">Barang Masuk &amp; Keluar</span>
+                <span class="sb-tip">Barang Masuk &amp; Keluar</span>
+            </a>
+
+            <p class="sb-heading px-2 pt-4 pb-1.5 text-[11px] font-medium text-slate-400">Data Toko</p>
+
+            <a href="products.html" title="Produk &amp; Stok"
+               class="nav-link group relative justify-between border border-transparent text-slate-600 hover:bg-black/[0.04] hover:text-ink">
+                <span class="flex items-center gap-2.5 min-w-0">
+                    <svg class="w-4 h-4 shrink-0 text-slate-400 group-hover:text-ink" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                    <span class="sb-label truncate">Produk &amp; Stok</span>
+                </span>
+                                    <span class="sb-badge px-1.5 py-0.5 text-[11px] font-mono rounded bg-rose-100 text-rose-700 leading-none">3</span>
+                                <span class="sb-tip">Produk &amp; Stok</span>
+            </a>
+
+            <a href="categories.html" title="Kategori Barang"
+               class="nav-link group relative border border-transparent text-slate-600 hover:bg-black/[0.04] hover:text-ink">
+                <svg class="w-4 h-4 shrink-0 text-slate-400 group-hover:text-ink" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                <span class="sb-label truncate">Kategori Barang</span>
+                <span class="sb-tip">Kategori Barang</span>
+            </a>
+
+            <a href="suppliers.html" title="Data Supplier"
+               class="nav-link group relative border border-transparent text-slate-600 hover:bg-black/[0.04] hover:text-ink">
+                <svg class="w-4 h-4 shrink-0 text-slate-400 group-hover:text-ink" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                <span class="sb-label truncate">Data Supplier</span>
+                <span class="sb-tip">Data Supplier</span>
+            </a>
+        </nav>
+
+        <!-- Logout (minimal, tanpa kartu profil) -->
+        <div class="px-3 py-3 border-t border-line shrink-0">
+            <form method="POST" action="http://localhost/logout">
+                <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                <button type="submit" title="Keluar"
+                        class="sb-item group relative w-full flex items-center gap-2.5 px-2.5 py-[7px] rounded-lg text-[13px] font-medium text-slate-500 hover:bg-black/[0.04] hover:text-ink transition-colors duration-150">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    <span class="sb-label">Keluar</span>
+                    <span class="sb-tip">Keluar</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Header -->
+        <header class="bg-[#F7F8F6]/95 border-b border-line px-4 sm:px-6 h-14 flex items-center justify-between gap-3 sticky top-0 z-20">
+            <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <button type="button" onclick="handleSidebarToggle()" title="Lipat sidebar (Ctrl+B)" aria-label="Lipat sidebar"
+                        class="p-1.5 rounded-lg text-slate-500 hover:bg-black/[0.05] hover:text-ink transition-colors duration-150 shrink-0">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm5 0v14"/></svg>
+                </button>
+                <div class="min-w-0">
+                    <h1 class="text-[15px] font-semibold text-ink truncate leading-tight">Dashboard</h1>
+                    <p class="text-[11px] text-ink2 hidden md:block truncate mt-0.5">Ringkasan stok, prioritas restock, dan aktivitas toko</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Live clock -->
+                <div class="hidden xl:flex items-center gap-2 pr-3 mr-1 border-r border-line text-xs text-ink2">
+                    <span id="sysClock" class="font-mono font-medium text-ink tnum">--:--:--</span>
+                    <span id="sysDate">—</span>
+                </div>
+
+                <!-- Toggle Light / Dark Mode -->
+                <button type="button" id="themeToggle" onclick="toggleTheme()" title="Mode gelap" aria-label="Ganti mode terang/gelap"
+                        class="relative p-2 rounded-[10px] border border-line text-slate-600 hover:bg-slate-100">
+                    <svg id="iconMoon" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                    <svg id="iconSun" class="w-[18px] h-[18px] hidden" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.22 4.22l1.06 1.06M18.72 18.72l1.06 1.06M3 12h1.5M19.5 12H21M4.22 19.78l1.06-1.06M18.72 5.28l1.06-1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                </button>
+
+                <!-- Quick Actions -->
+                <a href="transactions-create.html?type=in" title="Barang Masuk"
+                   class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold">
+                    <span class="font-bold leading-none">+</span>
+                    <span class="hidden sm:inline">Barang Masuk</span>
+                </a>
+                <a href="transactions-create.html?type=out" title="Barang Keluar"
+                   class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white border border-line hover:bg-slate-50 text-ink text-xs font-semibold">
+                    <span class="text-ink2 font-bold leading-none">−</span>
+                    <span class="hidden sm:inline">Barang Keluar</span>
+                </a>
+
+                <!-- Notification Bell Dropdown -->
+                <div class="relative">
+                    <button onclick="toggleNotif()" class="relative p-2 rounded-[10px] border border-line text-slate-600 hover:bg-slate-100 transition-colors duration-150" aria-label="Peringatan stok">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                                                    <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center tnum">
+                                3
+                            </span>
+                                            </button>
+
+                    <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-line overflow-hidden z-50">
+                        <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+                            <span class="text-sm font-semibold text-ink">Peringatan Stok Menipis</span>
+                            <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100 text-[11px] font-semibold tnum">3 Item</span>
+                        </div>
+                        <div class="max-h-80 overflow-y-auto divide-y divide-slate-100" data-lenis-prevent>
+                                                            <div class="p-3.5 hover:bg-slate-50 transition-colors duration-150">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="text-sm font-semibold text-ink">Minyak Goreng 2L</p>
+                                            <p class="text-xs text-rose-600 font-medium mt-0.5 tnum">
+                                                Sisa stok: 2 botol (Min: 8)
+                                            </p>
+                                                                                            <p class="text-[11px] text-indigo-600 font-medium mt-1 tnum">
+                                                    AI Rekomendasi Restock: +24 botol
+                                                </p>
+                                                                                    </div>
+                                        <a href="transactions-create.html?product_id=1&amp;type=in"
+                                           class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold shrink-0 transition-colors duration-150">
+                                            Restock
+                                        </a>
+                                    </div>
+                                </div>
+                                                            <div class="p-3.5 hover:bg-slate-50 transition-colors duration-150">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="text-sm font-semibold text-ink">Kopi Bubuk 200g</p>
+                                            <p class="text-xs text-rose-600 font-medium mt-0.5 tnum">
+                                                Sisa stok: 3 pcs (Min: 10)
+                                            </p>
+                                                                                            <p class="text-[11px] text-indigo-600 font-medium mt-1 tnum">
+                                                    AI Rekomendasi Restock: +12 pcs
+                                                </p>
+                                                                                    </div>
+                                        <a href="transactions-create.html?product_id=2&amp;type=in"
+                                           class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold shrink-0 transition-colors duration-150">
+                                            Restock
+                                        </a>
+                                    </div>
+                                </div>
+                                                            <div class="p-3.5 hover:bg-slate-50 transition-colors duration-150">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="text-sm font-semibold text-ink">Gula Pasir 1kg</p>
+                                            <p class="text-xs text-rose-600 font-medium mt-0.5 tnum">
+                                                Sisa stok: 5 kg (Min: 12)
+                                            </p>
+                                                                                            <p class="text-[11px] text-indigo-600 font-medium mt-1 tnum">
+                                                    AI Rekomendasi Restock: +15 kg
+                                                </p>
+                                                                                    </div>
+                                        <a href="transactions-create.html?product_id=4&amp;type=in"
+                                           class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold shrink-0 transition-colors duration-150">
+                                            Restock
+                                        </a>
+                                    </div>
+                                </div>
+                                                            <div class="p-3.5 hover:bg-slate-50 transition-colors duration-150">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p class="text-sm font-semibold text-ink">Teh Celup 25s</p>
+                                            <p class="text-xs text-rose-600 font-medium mt-0.5 tnum">
+                                                Sisa stok: 0 kotak (Min: 6)
+                                            </p>
+                                                                                            <p class="text-[11px] text-indigo-600 font-medium mt-1 tnum">
+                                                    AI Rekomendasi Restock: +9 kotak
+                                                </p>
+                                                                                    </div>
+                                        <a href="transactions-create.html?product_id=3&amp;type=in"
+                                           class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold shrink-0 transition-colors duration-150">
+                                            Restock
+                                        </a>
+                                    </div>
+                                </div>
+                                                    </div>
+                        <a href="ai.html" class="block text-center py-2.5 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-[#047857] border-t border-line transition-colors duration-150">
+                            Lihat Semua Rekomendasi Pembelian AI →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Body -->
+        <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1480px] w-full mx-auto">
+            
+            
+            
+<!-- Notifikasi kondisi stok (kiri atas) -->
+    <section class="relative overflow-hidden rounded-xl border border-[#FECACA] bg-gradient-to-r from-[#FEE2E2] via-[#FEF2F2] to-white p-4 sm:px-5 mb-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4" data-reveal>
+        <div class="w-11 h-11 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shrink-0 shadow-sm shadow-rose-600/25">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        </div>
+        <div class="min-w-0 flex-1">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-[#DC2626]">Perlu perhatian</p>
+            <p class="text-base sm:text-[17px] font-bold text-[#7F1D1D] leading-snug mt-0.5">1 produk stoknya habis</p>
+            <p class="text-[13px] text-[#B91C1C]/85 mt-0.5">Segera restock supaya penjualan tidak terhambat.</p>
+        </div>
+        <a href="#prioritas" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold shadow-sm shadow-rose-600/20 shrink-0">
+            Lihat prioritas
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+        </a>
+    </section>
+
+<!-- Stat strip (1 kartu, pembatas 1px, angka monospace, sel penting diberi warna) -->
+<section class="card overflow-hidden mb-4" data-reveal>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-px bg-line">
+        <div class="stat-cell relative bg-gradient-to-br from-[#FEE2E2] via-[#FEF2F2] to-white px-4 sm:px-5 py-5">
+            <p class="flex items-center gap-2 text-xs font-semibold text-[#991B1B]"><span class="w-2 h-2 rounded-full bg-[#DC2626]"></span>Perlu Dipesan</p>
+            <p class="font-mono text-[38px] leading-none font-semibold tracking-tight text-[#DC2626] mt-3 tnum">4<span class="font-sans text-[15px] font-semibold text-[#B91C1C] ml-2">produk</span></p>
+            <p class="text-xs font-medium text-[#B91C1C]/80 mt-2">Rekomendasi restock segera</p>
+        </div>
+        <div class="stat-cell relative bg-gradient-to-br from-[#FEF3C7] via-[#FFFBEB] to-white px-4 sm:px-5 py-5">
+            <p class="flex items-center gap-2 text-xs font-semibold text-[#92400E]"><span class="w-2 h-2 rounded-full bg-[#D97706]"></span>Stok Menipis</p>
+            <p class="font-mono text-[34px] leading-none font-semibold tracking-tight text-[#B45309] mt-3 tnum">4<span class="font-sans text-[15px] font-semibold text-[#92400E] ml-2">produk</span></p>
+            <p class="text-xs font-medium text-[#92400E]/80 mt-2 tnum">1 habis · di bawah minimum</p>
+        </div>
+        <div class="stat-cell relative bg-gradient-to-br from-[#E0E7FF] via-[#EEF2FF] to-white px-4 sm:px-5 py-5 min-w-0">
+            <p class="flex items-center gap-2 text-xs font-semibold text-[#3730A3]"><span class="w-2 h-2 rounded-full bg-[#4F46E5]"></span>Paling Laris</p>
+            <p class="font-mono text-[34px] leading-none font-semibold tracking-tight text-[#4338CA] mt-3 tnum">+24<span class="font-sans text-[15px] font-semibold text-[#3730A3] ml-2">unit</span></p>
+            <p class="text-xs font-medium text-[#3730A3]/75 mt-2 truncate">Minyak 2L</p>
+        </div>
+        <div class="stat-cell relative bg-gradient-to-br from-[#D1FAE5] via-[#ECFDF5] to-white px-4 sm:px-5 py-5">
+            <p class="flex items-center gap-2 text-xs font-semibold text-[#065F46]"><span class="w-2 h-2 rounded-full bg-[#059669]"></span>Stok Aman</p>
+            <p class="font-mono text-[34px] leading-none font-semibold tracking-tight text-[#047857] mt-3 tnum">16<span class="text-[17px] text-[#059669]/60">/20</span><span class="font-sans text-[15px] font-semibold text-[#065F46] ml-2">SKU</span></p>
+            <p class="text-xs font-medium text-[#065F46]/75 mt-2 tnum">Total 1,284 unit fisik</p>
+        </div>
+    </div>
+</section>
+
+<!-- Prioritas Hari Ini (full width) + stacked bar + tab filter -->
+<section id="prioritas" class="card overflow-hidden mb-6 scroll-mt-20" data-reveal>
+    <div class="px-4 sm:px-6 pt-5 pb-4 border-b border-line">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h3 class="text-[15px] font-semibold text-ink">Prioritas Hari Ini</h3>
+                <p class="text-xs text-ink2 mt-0.5">Barang yang paling cepat habis, urut dari yang paling mendesak.</p>
+            </div>
+            <a href="ai.html" class="text-xs font-semibold text-[#047857] hover:underline shrink-0">Daftar belanja →</a>
+        </div>
+
+        <!-- Horizontal stacked bar kesehatan stok -->
+        <div class="mt-4">
+            <div class="flex h-1.5 w-full rounded-full overflow-hidden bg-[#EEF0F2]" role="img"
+                 aria-label="Kesehatan stok: 1 kritis, 3 menipis, 4 aman">
+                <span class="bg-[#DC2626]" style="width: 12.5%"></span>                <span class="bg-[#D97706]" style="width: 37.5%"></span>                <span class="bg-[#10B981]" style="width: 50%"></span>            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11px] text-ink2">
+                <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span>Kritis <strong class="font-mono font-medium text-ink">1</strong></span>
+                <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>Menipis <strong class="font-mono font-medium text-ink">3</strong></span>
+                <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>Aman <strong class="font-mono font-medium text-ink">4</strong></span>
+                <span class="sm:ml-auto">Perkiraan modal restock <strong class="font-mono font-medium text-ink">Rp 6.480.000</strong></span>
+            </div>
+        </div>
+
+        <!-- Tab filter prioritas -->
+        <div class="flex items-center gap-1 mt-4 overflow-x-auto" role="tablist" aria-label="Filter prioritas">
+            <button type="button" role="tab" data-ptab="all" class="p-tab shrink-0 px-2.5 py-1 rounded-md text-xs font-medium bg-ink text-white transition-colors duration-150">Semua</button>
+            <button type="button" role="tab" data-ptab="critical" class="p-tab shrink-0 px-2.5 py-1 rounded-md text-xs font-medium text-ink2 hover:bg-black/[0.05] hover:text-ink transition-colors duration-150">Kritis<span class="font-mono ml-1 opacity-60">1</span></button>
+            <button type="button" role="tab" data-ptab="low" class="p-tab shrink-0 px-2.5 py-1 rounded-md text-xs font-medium text-ink2 hover:bg-black/[0.05] hover:text-ink transition-colors duration-150">Menipis<span class="font-mono ml-1 opacity-60">3</span></button>
+            <button type="button" role="tab" data-ptab="top" class="p-tab shrink-0 px-2.5 py-1 rounded-md text-xs font-medium text-ink2 hover:bg-black/[0.05] hover:text-ink transition-colors duration-150">Stok Terbanyak</button>
+        </div>
+    </div>
+
+    <div id="priorityList" class="divide-y divide-slate-100">
+                                <div class="p-row p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-colors duration-150 bg-[#FFF7F7] hover:bg-[#FEF2F2]"
+                 data-pstatus="critical" data-stock="0" data-order="0">
+                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 border bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]">
+                        TE
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <p class="text-sm font-semibold text-ink truncate">Teh Celup 25s</p>
+                            <span class="text-[11px] text-slate-400 font-mono">TEH-004</span>
+                        </div>
+                        <p class="text-xs text-ink2 mt-0.5 tnum">
+                            Sisa <strong class="text-ink font-semibold">0 kotak</strong> · Min 6
+                                                            · Habis dalam <strong class="font-semibold text-[#DC2626]">0.0 hari</strong>
+                                                    </p>
+                        <div class="stock-bar mt-1.5 max-w-[220px]"><span class="bg-[#DC2626]" style="width: 0%"></span></div>
+                    </div>
+                    <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]">Kritis</span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-12 sm:pl-0">
+                                            <span class="px-2 py-1 rounded-md bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-mono font-medium text-[#4338CA] tnum">+9 kotak</span>
+                                        <button type="button" data-restock-open
+                            data-product-id="3"
+                            data-product-name="Teh Celup 25s"
+                            data-unit="kotak"
+                            data-stock="0"
+                            data-min="6"
+                            data-qty="9"
+                            data-price="7500"
+                            class="px-3.5 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold shadow-sm shadow-emerald-600/20 whitespace-nowrap">
+                        + Restock
+                    </button>
+                </div>
+            </div>
+                                <div class="p-row p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-colors duration-150 hover:bg-[#FAFAF9]"
+                 data-pstatus="low" data-stock="2" data-order="1">
+                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">
+                        MI
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <p class="text-sm font-semibold text-ink truncate">Minyak Goreng 2L</p>
+                            <span class="text-[11px] text-slate-400 font-mono">MGR-002</span>
+                        </div>
+                        <p class="text-xs text-ink2 mt-0.5 tnum">
+                            Sisa <strong class="text-ink font-semibold">2 botol</strong> · Min 8
+                                                            · Habis dalam <strong class="font-semibold text-[#DC2626]">1.2 hari</strong>
+                                                    </p>
+                        <div class="stock-bar mt-1.5 max-w-[220px]"><span class="bg-[#D97706]" style="width: 13%"></span></div>
+                    </div>
+                    <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-12 sm:pl-0">
+                                            <span class="px-2 py-1 rounded-md bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-mono font-medium text-[#4338CA] tnum">+24 botol</span>
+                                        <button type="button" data-restock-open
+                            data-product-id="1"
+                            data-product-name="Minyak Goreng 2L"
+                            data-unit="botol"
+                            data-stock="2"
+                            data-min="8"
+                            data-qty="24"
+                            data-price="32000"
+                            class="px-3.5 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold shadow-sm shadow-emerald-600/20 whitespace-nowrap">
+                        + Restock
+                    </button>
+                </div>
+            </div>
+                                <div class="p-row p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-colors duration-150 hover:bg-[#FAFAF9]"
+                 data-pstatus="low" data-stock="3" data-order="2">
+                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">
+                        KO
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <p class="text-sm font-semibold text-ink truncate">Kopi Bubuk 200g</p>
+                            <span class="text-[11px] text-slate-400 font-mono">KOP-001</span>
+                        </div>
+                        <p class="text-xs text-ink2 mt-0.5 tnum">
+                            Sisa <strong class="text-ink font-semibold">3 pcs</strong> · Min 10
+                                                            · Habis dalam <strong class="font-semibold text-[#DC2626]">2.1 hari</strong>
+                                                    </p>
+                        <div class="stock-bar mt-1.5 max-w-[220px]"><span class="bg-[#D97706]" style="width: 15%"></span></div>
+                    </div>
+                    <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-12 sm:pl-0">
+                                            <span class="px-2 py-1 rounded-md bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-mono font-medium text-[#4338CA] tnum">+12 pcs</span>
+                                        <button type="button" data-restock-open
+                            data-product-id="2"
+                            data-product-name="Kopi Bubuk 200g"
+                            data-unit="pcs"
+                            data-stock="3"
+                            data-min="10"
+                            data-qty="12"
+                            data-price="14000"
+                            class="px-3.5 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold shadow-sm shadow-emerald-600/20 whitespace-nowrap">
+                        + Restock
+                    </button>
+                </div>
+            </div>
+                                <div class="p-row p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-colors duration-150 hover:bg-[#FAFAF9]"
+                 data-pstatus="low" data-stock="5" data-order="3">
+                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">
+                        GU
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <p class="text-sm font-semibold text-ink truncate">Gula Pasir 1kg</p>
+                            <span class="text-[11px] text-slate-400 font-mono">GUL-003</span>
+                        </div>
+                        <p class="text-xs text-ink2 mt-0.5 tnum">
+                            Sisa <strong class="text-ink font-semibold">5 kg</strong> · Min 12
+                                                            · Habis dalam <strong class="font-semibold text-[#D97706]">4.5 hari</strong>
+                                                    </p>
+                        <div class="stock-bar mt-1.5 max-w-[220px]"><span class="bg-[#D97706]" style="width: 21%"></span></div>
+                    </div>
+                    <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-12 sm:pl-0">
+                                            <span class="px-2 py-1 rounded-md bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-mono font-medium text-[#4338CA] tnum">+15 kg</span>
+                                        <button type="button" data-restock-open
+                            data-product-id="4"
+                            data-product-name="Gula Pasir 1kg"
+                            data-unit="kg"
+                            data-stock="5"
+                            data-min="12"
+                            data-qty="15"
+                            data-price="15000"
+                            class="px-3.5 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold shadow-sm shadow-emerald-600/20 whitespace-nowrap">
+                        + Restock
+                    </button>
+                </div>
+            </div>
+            </div>
+    <div id="priorityEmpty" class="hidden p-8 text-center text-sm text-ink2">Tidak ada barang di kategori ini.</div>
+    <div class="px-4 sm:px-6 py-3 border-t border-line flex items-center justify-between gap-3 text-xs text-ink2">
+        <span>4 barang di bawah batas minimum · 8 barang dipantau</span>
+        <span class="font-mono tnum">50% aman</span>
+    </div>
+</section>
+
+<!-- Slide-over drawer dari kanan: Catat Restock -->
+<div id="restockOverlay" class="fixed inset-0 z-[60] hidden">
+    <div class="absolute inset-0 bg-slate-900/25" data-restock-close></div>
+    <aside id="restockDrawer" class="absolute right-0 top-0 h-full w-full max-w-md bg-white border-l border-line shadow-2xl flex flex-col translate-x-full transition-transform duration-200 ease-out" role="dialog" aria-modal="true" aria-labelledby="restockTitle">
+        <div class="px-5 py-4 border-b border-line flex items-start justify-between gap-3">
+            <div>
+                <h3 id="restockTitle" class="text-[15px] font-semibold text-ink">Catat Restock</h3>
+                <p class="text-xs text-ink2 mt-0.5">Barang masuk langsung menambah stok.</p>
+            </div>
+            <button type="button" data-restock-close class="p-1.5 rounded-lg text-slate-400 hover:bg-black/[0.05] hover:text-ink transition-colors duration-150" aria-label="Tutup">✕</button>
+        </div>
+        <form id="restockForm" method="POST" action="transactions.html" class="flex-1 flex flex-col min-h-0">
+            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">            <input type="hidden" name="type" value="in">
+            <input type="hidden" name="product_id" id="rfProductId">
+            <div class="flex-1 overflow-y-auto p-5 space-y-4" data-lenis-prevent>
+                <div class="rounded-lg border border-line bg-[#F7F8F6] px-3.5 py-3">
+                    <p id="rfName" class="text-sm font-semibold text-ink truncate">—</p>
+                    <p id="rfStock" class="text-xs text-ink2 mt-0.5 tnum">—</p>
+                </div>
+                <div>
+                    <label for="rfQty" class="block text-xs font-medium text-ink2 mb-1.5">Jumlah dibeli</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="rfQty" name="quantity" min="1" step="1" required value="1"
+                               class="w-28 px-3 py-2 rounded-[10px] border border-line bg-white text-sm font-mono text-ink tnum focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400">
+                        <span id="rfUnit" class="text-sm text-ink2">unit</span>
+                    </div>
+                </div>
+                <div>
+                    <label for="rfPrice" class="block text-xs font-medium text-ink2 mb-1.5">Harga beli per unit</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink2 font-medium">Rp</span>
+                        <input type="number" id="rfPrice" name="unit_price" min="0" step="1" required value="0"
+                               class="w-full pl-9 pr-3 py-2 rounded-[10px] border border-line bg-white text-sm font-mono text-ink tnum focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400">
+                    </div>
+                </div>
+                <div>
+                    <label for="rfDate" class="block text-xs font-medium text-ink2 mb-1.5">Tanggal</label>
+                    <input type="date" id="rfDate" name="transaction_date" value="2026-12-18" required
+                           class="w-full px-3 py-2 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400">
+                </div>
+                <div>
+                    <label for="rfNotes" class="block text-xs font-medium text-ink2 mb-1.5">Catatan <span class="text-slate-400 font-normal">(opsional)</span></label>
+                    <input type="text" id="rfNotes" name="notes" value="Restock dari dashboard" maxlength="255"
+                           class="w-full px-3 py-2 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400">
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-line">
+                <div class="flex items-center justify-between text-xs text-ink2 mb-3">
+                    <span>Perkiraan total</span>
+                    <span id="rfTotal" class="font-mono text-sm font-semibold text-ink tnum">Rp 0</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" data-restock-close class="flex-1 px-3.5 py-2.5 rounded-[10px] border border-line bg-white hover:bg-[#FAFAF9] text-ink text-xs font-semibold transition-colors duration-150">Batal</button>
+                    <button type="submit" class="flex-[1.4] px-3.5 py-2.5 rounded-[10px] bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold">Simpan Restock</button>
+                </div>
+            </div>
+        </form>
+    </aside>
+</div>
+
+<!-- Smart Inventory List -->
+<section class="card mb-6 overflow-hidden" data-reveal>
+    <div class="px-4 sm:px-6 py-4 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+            <h3 class="text-[15px] font-semibold text-ink">Daftar Inventori</h3>
+            <p class="text-xs text-ink2 mt-0.5">Semua barang yang tercatat di toko</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <div class="relative">
+                <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <input type="search" id="inventorySearch" placeholder="Cari nama atau SKU..." aria-label="Cari produk"
+                       class="w-full sm:w-56 pl-9 pr-3 py-1.5 rounded-lg border border-line bg-white text-[13px] text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
+            </div>
+            <div class="flex items-center rounded-lg border border-line p-0.5 bg-[#F7F8F6] shrink-0" role="group" aria-label="Mode tampilan">
+                <button type="button" data-view="table" title="Tampilan tabel" aria-label="Tampilan tabel"
+                        class="view-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-white text-ink shadow-sm transition-colors duration-150">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    Tabel
+                </button>
+                <button type="button" data-view="grid" title="Tampilan kartu" aria-label="Tampilan kartu"
+                        class="view-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-ink2 hover:text-ink transition-colors duration-150">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h6v6H4V5zm10 0h6v6h-6V5zM4 13h6v6H4v-6zm10 0h6v6h-6v-6z"/></svg>
+                    Kartu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="sticky top-14 z-10 glass border-b border-line px-4 sm:px-6 py-2 flex items-center gap-1 overflow-x-auto">
+        <button type="button" data-filter="all" class="tab-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium bg-ink text-white">Semua Barang</button>
+        <button type="button" data-filter="low" class="tab-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium text-ink2 hover:bg-black/[0.05] hover:text-ink">Mau Habis</button>
+        <button type="button" data-filter="top" class="tab-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium text-ink2 hover:bg-black/[0.05] hover:text-ink">Paling Laris</button>
+        <button type="button" data-filter="safe" class="tab-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-medium text-ink2 hover:bg-black/[0.05] hover:text-ink">Stok Aman</button>
+    </div>
+
+    <!-- Table view -->
+    <div id="inventoryTableWrap" class="overflow-x-auto">
+        <table class="w-full text-left min-w-[760px]">
+            <thead class="bg-[#FAFAF9] border-b border-line">
+                <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <th class="px-6 py-3 font-semibold">Produk</th>
+                    <th class="px-4 py-3 font-semibold w-56">Level Stok</th>
+                    <th class="px-4 py-3 font-semibold">Status</th>
+                    <th class="px-6 py-3 font-semibold text-right">Penyesuaian Cepat</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryBody" class="divide-y divide-slate-100">
+                                                        <tr class="inv-item hover:bg-slate-50/70 transition-colors duration-150"
+                        data-status="critical" data-top="0" data-name="teh celup 25s teh-004">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-xs shrink-0 bg-[#FEF2F2] text-[#DC2626]">
+                                    TE
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm text-ink font-semibold truncate max-w-[240px]">Teh Celup 25s</p>
+                                    <p class="text-xs text-ink2 font-mono">TEH-004</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-ink tnum">0 kotak</span>
+                                <span class="text-ink2 tnum">min 6</span>
+                            </div>
+                            <div class="stock-bar"><span class="bg-[#DC2626]" data-width="0"></span></div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]">Kritis</span>
+                                                            </div>
+                        </td>
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="out">
+                                    <input type="hidden" name="product_id" value="3">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="8500">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Kurangi 1 kotak" aria-label="Kurangi 1 unit Teh Celup 25s"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                                </form>
+                                <span class="w-10 text-center font-semibold text-sm text-ink tnum">0</span>
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="in">
+                                    <input type="hidden" name="product_id" value="3">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="7500">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Tambah 1 kotak" aria-label="Tambah 1 unit Teh Celup 25s"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                                        <tr class="inv-item hover:bg-slate-50/70 transition-colors duration-150"
+                        data-status="low" data-top="0" data-name="minyak goreng 2l mgr-002">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-xs shrink-0 bg-[#FFFBEB] text-[#D97706]">
+                                    MI
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm text-ink font-semibold truncate max-w-[240px]">Minyak Goreng 2L</p>
+                                    <p class="text-xs text-ink2 font-mono">MGR-002</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-ink tnum">2 botol</span>
+                                <span class="text-ink2 tnum">min 8</span>
+                            </div>
+                            <div class="stock-bar"><span class="bg-[#D97706]" data-width="13"></span></div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                                                            </div>
+                        </td>
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="out">
+                                    <input type="hidden" name="product_id" value="1">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="37000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Kurangi 1 botol" aria-label="Kurangi 1 unit Minyak Goreng 2L"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                                </form>
+                                <span class="w-10 text-center font-semibold text-sm text-ink tnum">2</span>
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="in">
+                                    <input type="hidden" name="product_id" value="1">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="32000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Tambah 1 botol" aria-label="Tambah 1 unit Minyak Goreng 2L"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                                        <tr class="inv-item hover:bg-slate-50/70 transition-colors duration-150"
+                        data-status="low" data-top="0" data-name="kopi bubuk 200g kop-001">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-xs shrink-0 bg-[#FFFBEB] text-[#D97706]">
+                                    KO
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm text-ink font-semibold truncate max-w-[240px]">Kopi Bubuk 200g</p>
+                                    <p class="text-xs text-ink2 font-mono">KOP-001</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-ink tnum">3 pcs</span>
+                                <span class="text-ink2 tnum">min 10</span>
+                            </div>
+                            <div class="stock-bar"><span class="bg-[#D97706]" data-width="15"></span></div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                                                            </div>
+                        </td>
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="out">
+                                    <input type="hidden" name="product_id" value="2">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="18000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Kurangi 1 pcs" aria-label="Kurangi 1 unit Kopi Bubuk 200g"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                                </form>
+                                <span class="w-10 text-center font-semibold text-sm text-ink tnum">3</span>
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="in">
+                                    <input type="hidden" name="product_id" value="2">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="14000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Tambah 1 pcs" aria-label="Tambah 1 unit Kopi Bubuk 200g"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                                        <tr class="inv-item hover:bg-slate-50/70 transition-colors duration-150"
+                        data-status="low" data-top="0" data-name="gula pasir 1kg gul-003">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-xs shrink-0 bg-[#FFFBEB] text-[#D97706]">
+                                    GU
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm text-ink font-semibold truncate max-w-[240px]">Gula Pasir 1kg</p>
+                                    <p class="text-xs text-ink2 font-mono">GUL-003</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-ink tnum">5 kg</span>
+                                <span class="text-ink2 tnum">min 12</span>
+                            </div>
+                            <div class="stock-bar"><span class="bg-[#D97706]" data-width="21"></span></div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                                                            </div>
+                        </td>
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="out">
+                                    <input type="hidden" name="product_id" value="4">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="17000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Kurangi 1 kg" aria-label="Kurangi 1 unit Gula Pasir 1kg"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                                </form>
+                                <span class="w-10 text-center font-semibold text-sm text-ink tnum">5</span>
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="in">
+                                    <input type="hidden" name="product_id" value="4">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="15000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Tambah 1 kg" aria-label="Tambah 1 unit Gula Pasir 1kg"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                                        <tr class="inv-item hover:bg-slate-50/70 transition-colors duration-150"
+                        data-status="safe" data-top="0" data-name="beras premium 5kg brs-005">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-xs shrink-0 bg-[#ECFDF5] text-[#059669]">
+                                    BE
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm text-ink font-semibold truncate max-w-[240px]">Beras Premium 5kg</p>
+                                    <p class="text-xs text-ink2 font-mono">BRS-005</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-ink tnum">48 karung</span>
+                                <span class="text-ink2 tnum">min 15</span>
+                            </div>
+                            <div class="stock-bar"><span class="bg-[#059669]" data-width="100"></span></div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">Stok Aman</span>
+                                                            </div>
+                        </td>
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="out">
+                                    <input type="hidden" name="product_id" value="5">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="65000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Kurangi 1 karung" aria-label="Kurangi 1 unit Beras Premium 5kg"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                                </form>
+                                <span class="w-10 text-center font-semibold text-sm text-ink tnum">48</span>
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="in">
+                                    <input type="hidden" name="product_id" value="5">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="62000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Tambah 1 karung" aria-label="Tambah 1 unit Beras Premium 5kg"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                                        <tr class="inv-item hover:bg-slate-50/70 transition-colors duration-150"
+                        data-status="safe" data-top="0" data-name="air mineral 600ml air-006">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-xs shrink-0 bg-[#ECFDF5] text-[#059669]">
+                                    AI
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm text-ink font-semibold truncate max-w-[240px]">Air Mineral 600ml</p>
+                                    <p class="text-xs text-ink2 font-mono">AIR-006</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-ink tnum">120 botol</span>
+                                <span class="text-ink2 tnum">min 24</span>
+                            </div>
+                            <div class="stock-bar"><span class="bg-[#059669]" data-width="100"></span></div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">Stok Aman</span>
+                                                            </div>
+                        </td>
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="out">
+                                    <input type="hidden" name="product_id" value="6">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="3500">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Kurangi 1 botol" aria-label="Kurangi 1 unit Air Mineral 600ml"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                                </form>
+                                <span class="w-10 text-center font-semibold text-sm text-ink tnum">120</span>
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="in">
+                                    <input type="hidden" name="product_id" value="6">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="2500">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Tambah 1 botol" aria-label="Tambah 1 unit Air Mineral 600ml"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                                        <tr class="inv-item hover:bg-slate-50/70 transition-colors duration-150"
+                        data-status="safe" data-top="0" data-name="susu uht 1l sus-007">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-xs shrink-0 bg-[#ECFDF5] text-[#059669]">
+                                    SU
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm text-ink font-semibold truncate max-w-[240px]">Susu UHT 1L</p>
+                                    <p class="text-xs text-ink2 font-mono">SUS-007</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-ink tnum">30 kotak</span>
+                                <span class="text-ink2 tnum">min 10</span>
+                            </div>
+                            <div class="stock-bar"><span class="bg-[#059669]" data-width="100"></span></div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">Stok Aman</span>
+                                                            </div>
+                        </td>
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="out">
+                                    <input type="hidden" name="product_id" value="7">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="19000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Kurangi 1 kotak" aria-label="Kurangi 1 unit Susu UHT 1L"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                                </form>
+                                <span class="w-10 text-center font-semibold text-sm text-ink tnum">30</span>
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="in">
+                                    <input type="hidden" name="product_id" value="7">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="16000">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Tambah 1 kotak" aria-label="Tambah 1 unit Susu UHT 1L"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                                        <tr class="inv-item hover:bg-slate-50/70 transition-colors duration-150"
+                        data-status="safe" data-top="0" data-name="indomie goreng ind-008">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-[10px] flex items-center justify-center font-bold text-xs shrink-0 bg-[#ECFDF5] text-[#059669]">
+                                    IN
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm text-ink font-semibold truncate max-w-[240px]">Indomie Goreng</p>
+                                    <p class="text-xs text-ink2 font-mono">IND-008</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-ink tnum">80 pcs</span>
+                                <span class="text-ink2 tnum">min 20</span>
+                            </div>
+                            <div class="stock-bar"><span class="bg-[#059669]" data-width="100"></span></div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">Stok Aman</span>
+                                                            </div>
+                        </td>
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="out">
+                                    <input type="hidden" name="product_id" value="8">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="3500">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Kurangi 1 pcs" aria-label="Kurangi 1 unit Indomie Goreng"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                                </form>
+                                <span class="w-10 text-center font-semibold text-sm text-ink tnum">80</span>
+                                <form method="POST" action="transactions.html">
+                                    <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                                    <input type="hidden" name="type" value="in">
+                                    <input type="hidden" name="product_id" value="8">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="unit_price" value="2800">
+                                    <input type="hidden" name="transaction_date" value="2026-12-18">
+                                    <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                                    <button type="submit" title="Tambah 1 pcs" aria-label="Tambah 1 unit Indomie Goreng"
+                                            class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                            </tbody>
+        </table>
+    </div>
+
+    <!-- Grid / card view (Sortly style) -->
+    <div id="inventoryGrid" class="hidden p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                                <div class="inv-item rounded-2xl border border-line bg-white p-4 hover:shadow-soft hover:border-slate-300/80 transition duration-150"
+                 data-status="critical" data-top="0" data-name="teh celup 25s teh-004">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-[#FEF2F2] text-[#DC2626]">
+                        TE
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]">Kritis</span>
+                                            </div>
+                </div>
+                <p class="text-sm font-semibold text-ink truncate mt-3">Teh Celup 25s</p>
+                <p class="text-xs text-ink2 font-mono">TEH-004</p>
+                <div class="flex items-center justify-between text-xs mt-3.5 mb-1.5">
+                    <span class="font-semibold text-ink tnum">0 kotak</span>
+                    <span class="text-ink2 tnum">min 6</span>
+                </div>
+                <div class="stock-bar"><span class="bg-[#DC2626]" data-width="0"></span></div>
+                <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-ink2">Penyesuaian cepat</span>
+                    <div class="flex items-center gap-1.5">
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="out">
+                            <input type="hidden" name="product_id" value="3">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="8500">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Kurangi 1 kotak" aria-label="Kurangi 1 unit Teh Celup 25s"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                        </form>
+                        <span class="w-9 text-center font-semibold text-sm text-ink tnum">0</span>
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="in">
+                            <input type="hidden" name="product_id" value="3">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="7500">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Tambah 1 kotak" aria-label="Tambah 1 unit Teh Celup 25s"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+                                <div class="inv-item rounded-2xl border border-line bg-white p-4 hover:shadow-soft hover:border-slate-300/80 transition duration-150"
+                 data-status="low" data-top="0" data-name="minyak goreng 2l mgr-002">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-[#FFFBEB] text-[#D97706]">
+                        MI
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                                            </div>
+                </div>
+                <p class="text-sm font-semibold text-ink truncate mt-3">Minyak Goreng 2L</p>
+                <p class="text-xs text-ink2 font-mono">MGR-002</p>
+                <div class="flex items-center justify-between text-xs mt-3.5 mb-1.5">
+                    <span class="font-semibold text-ink tnum">2 botol</span>
+                    <span class="text-ink2 tnum">min 8</span>
+                </div>
+                <div class="stock-bar"><span class="bg-[#D97706]" data-width="13"></span></div>
+                <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-ink2">Penyesuaian cepat</span>
+                    <div class="flex items-center gap-1.5">
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="out">
+                            <input type="hidden" name="product_id" value="1">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="37000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Kurangi 1 botol" aria-label="Kurangi 1 unit Minyak Goreng 2L"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                        </form>
+                        <span class="w-9 text-center font-semibold text-sm text-ink tnum">2</span>
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="in">
+                            <input type="hidden" name="product_id" value="1">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="32000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Tambah 1 botol" aria-label="Tambah 1 unit Minyak Goreng 2L"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+                                <div class="inv-item rounded-2xl border border-line bg-white p-4 hover:shadow-soft hover:border-slate-300/80 transition duration-150"
+                 data-status="low" data-top="0" data-name="kopi bubuk 200g kop-001">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-[#FFFBEB] text-[#D97706]">
+                        KO
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                                            </div>
+                </div>
+                <p class="text-sm font-semibold text-ink truncate mt-3">Kopi Bubuk 200g</p>
+                <p class="text-xs text-ink2 font-mono">KOP-001</p>
+                <div class="flex items-center justify-between text-xs mt-3.5 mb-1.5">
+                    <span class="font-semibold text-ink tnum">3 pcs</span>
+                    <span class="text-ink2 tnum">min 10</span>
+                </div>
+                <div class="stock-bar"><span class="bg-[#D97706]" data-width="15"></span></div>
+                <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-ink2">Penyesuaian cepat</span>
+                    <div class="flex items-center gap-1.5">
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="out">
+                            <input type="hidden" name="product_id" value="2">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="18000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Kurangi 1 pcs" aria-label="Kurangi 1 unit Kopi Bubuk 200g"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                        </form>
+                        <span class="w-9 text-center font-semibold text-sm text-ink tnum">3</span>
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="in">
+                            <input type="hidden" name="product_id" value="2">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="14000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Tambah 1 pcs" aria-label="Tambah 1 unit Kopi Bubuk 200g"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+                                <div class="inv-item rounded-2xl border border-line bg-white p-4 hover:shadow-soft hover:border-slate-300/80 transition duration-150"
+                 data-status="low" data-top="0" data-name="gula pasir 1kg gul-003">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-[#FFFBEB] text-[#D97706]">
+                        GU
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">Menipis</span>
+                                            </div>
+                </div>
+                <p class="text-sm font-semibold text-ink truncate mt-3">Gula Pasir 1kg</p>
+                <p class="text-xs text-ink2 font-mono">GUL-003</p>
+                <div class="flex items-center justify-between text-xs mt-3.5 mb-1.5">
+                    <span class="font-semibold text-ink tnum">5 kg</span>
+                    <span class="text-ink2 tnum">min 12</span>
+                </div>
+                <div class="stock-bar"><span class="bg-[#D97706]" data-width="21"></span></div>
+                <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-ink2">Penyesuaian cepat</span>
+                    <div class="flex items-center gap-1.5">
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="out">
+                            <input type="hidden" name="product_id" value="4">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="17000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Kurangi 1 kg" aria-label="Kurangi 1 unit Gula Pasir 1kg"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                        </form>
+                        <span class="w-9 text-center font-semibold text-sm text-ink tnum">5</span>
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="in">
+                            <input type="hidden" name="product_id" value="4">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="15000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Tambah 1 kg" aria-label="Tambah 1 unit Gula Pasir 1kg"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+                                <div class="inv-item rounded-2xl border border-line bg-white p-4 hover:shadow-soft hover:border-slate-300/80 transition duration-150"
+                 data-status="safe" data-top="0" data-name="beras premium 5kg brs-005">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-[#ECFDF5] text-[#059669]">
+                        BE
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">Stok Aman</span>
+                                            </div>
+                </div>
+                <p class="text-sm font-semibold text-ink truncate mt-3">Beras Premium 5kg</p>
+                <p class="text-xs text-ink2 font-mono">BRS-005</p>
+                <div class="flex items-center justify-between text-xs mt-3.5 mb-1.5">
+                    <span class="font-semibold text-ink tnum">48 karung</span>
+                    <span class="text-ink2 tnum">min 15</span>
+                </div>
+                <div class="stock-bar"><span class="bg-[#059669]" data-width="100"></span></div>
+                <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-ink2">Penyesuaian cepat</span>
+                    <div class="flex items-center gap-1.5">
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="out">
+                            <input type="hidden" name="product_id" value="5">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="65000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Kurangi 1 karung" aria-label="Kurangi 1 unit Beras Premium 5kg"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                        </form>
+                        <span class="w-9 text-center font-semibold text-sm text-ink tnum">48</span>
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="in">
+                            <input type="hidden" name="product_id" value="5">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="62000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Tambah 1 karung" aria-label="Tambah 1 unit Beras Premium 5kg"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+                                <div class="inv-item rounded-2xl border border-line bg-white p-4 hover:shadow-soft hover:border-slate-300/80 transition duration-150"
+                 data-status="safe" data-top="0" data-name="air mineral 600ml air-006">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-[#ECFDF5] text-[#059669]">
+                        AI
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">Stok Aman</span>
+                                            </div>
+                </div>
+                <p class="text-sm font-semibold text-ink truncate mt-3">Air Mineral 600ml</p>
+                <p class="text-xs text-ink2 font-mono">AIR-006</p>
+                <div class="flex items-center justify-between text-xs mt-3.5 mb-1.5">
+                    <span class="font-semibold text-ink tnum">120 botol</span>
+                    <span class="text-ink2 tnum">min 24</span>
+                </div>
+                <div class="stock-bar"><span class="bg-[#059669]" data-width="100"></span></div>
+                <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-ink2">Penyesuaian cepat</span>
+                    <div class="flex items-center gap-1.5">
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="out">
+                            <input type="hidden" name="product_id" value="6">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="3500">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Kurangi 1 botol" aria-label="Kurangi 1 unit Air Mineral 600ml"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                        </form>
+                        <span class="w-9 text-center font-semibold text-sm text-ink tnum">120</span>
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="in">
+                            <input type="hidden" name="product_id" value="6">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="2500">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Tambah 1 botol" aria-label="Tambah 1 unit Air Mineral 600ml"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+                                <div class="inv-item rounded-2xl border border-line bg-white p-4 hover:shadow-soft hover:border-slate-300/80 transition duration-150"
+                 data-status="safe" data-top="0" data-name="susu uht 1l sus-007">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-[#ECFDF5] text-[#059669]">
+                        SU
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">Stok Aman</span>
+                                            </div>
+                </div>
+                <p class="text-sm font-semibold text-ink truncate mt-3">Susu UHT 1L</p>
+                <p class="text-xs text-ink2 font-mono">SUS-007</p>
+                <div class="flex items-center justify-between text-xs mt-3.5 mb-1.5">
+                    <span class="font-semibold text-ink tnum">30 kotak</span>
+                    <span class="text-ink2 tnum">min 10</span>
+                </div>
+                <div class="stock-bar"><span class="bg-[#059669]" data-width="100"></span></div>
+                <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-ink2">Penyesuaian cepat</span>
+                    <div class="flex items-center gap-1.5">
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="out">
+                            <input type="hidden" name="product_id" value="7">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="19000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Kurangi 1 kotak" aria-label="Kurangi 1 unit Susu UHT 1L"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                        </form>
+                        <span class="w-9 text-center font-semibold text-sm text-ink tnum">30</span>
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="in">
+                            <input type="hidden" name="product_id" value="7">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="16000">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Tambah 1 kotak" aria-label="Tambah 1 unit Susu UHT 1L"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+                                <div class="inv-item rounded-2xl border border-line bg-white p-4 hover:shadow-soft hover:border-slate-300/80 transition duration-150"
+                 data-status="safe" data-top="0" data-name="indomie goreng ind-008">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 bg-[#ECFDF5] text-[#059669]">
+                        IN
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">Stok Aman</span>
+                                            </div>
+                </div>
+                <p class="text-sm font-semibold text-ink truncate mt-3">Indomie Goreng</p>
+                <p class="text-xs text-ink2 font-mono">IND-008</p>
+                <div class="flex items-center justify-between text-xs mt-3.5 mb-1.5">
+                    <span class="font-semibold text-ink tnum">80 pcs</span>
+                    <span class="text-ink2 tnum">min 20</span>
+                </div>
+                <div class="stock-bar"><span class="bg-[#059669]" data-width="100"></span></div>
+                <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+                    <span class="text-xs text-ink2">Penyesuaian cepat</span>
+                    <div class="flex items-center gap-1.5">
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="out">
+                            <input type="hidden" name="product_id" value="8">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="3500">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Kurangi 1 pcs" aria-label="Kurangi 1 unit Indomie Goreng"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">−</button>
+                        </form>
+                        <span class="w-9 text-center font-semibold text-sm text-ink tnum">80</span>
+                        <form method="POST" action="transactions.html">
+                            <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">                            <input type="hidden" name="type" value="in">
+                            <input type="hidden" name="product_id" value="8">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="unit_price" value="2800">
+                            <input type="hidden" name="transaction_date" value="2026-12-18">
+                            <input type="hidden" name="notes" value="Penyesuaian cepat dashboard">
+                            <button type="submit" title="Tambah 1 pcs" aria-label="Tambah 1 unit Indomie Goreng"
+                                    class="w-8 h-8 rounded-[10px] border border-line bg-white hover:bg-slate-100 text-ink font-bold transition-colors duration-150">+</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            </div>
+
+    <div class="px-4 sm:px-6 py-3 bg-[#FAFAF9] border-t border-line flex items-center justify-between gap-3 text-xs text-ink2">
+        <span id="inventoryCount" class="font-mono tnum">Menampilkan 8 barang</span>
+        <a href="products.html" class="font-semibold text-ink hover:underline shrink-0">Kelola Semua Produk →</a>
+    </div>
+</section>
+
+<!-- Charts Row -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 mb-6">
+    <div class="lg:col-span-7 card p-5 sm:p-6" data-reveal>
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h2 class="text-[15px] font-semibold text-ink">Arus Barang Masuk vs Keluar</h2>
+                <p class="text-xs text-ink2 mt-0.5">Perbandingan volume kulakan dan penjualan 14 hari terakhir</p>
+            </div>
+        </div>
+        <div class="h-72">
+            <canvas id="flowChart"></canvas>
+        </div>
+    </div>
+
+    <div class="lg:col-span-5 card p-5 sm:p-6" data-reveal>
+        <div class="flex items-start justify-between gap-3 mb-4">
+            <div>
+                <h2 class="text-[15px] font-semibold text-ink">Rekomendasi Belanja AI</h2>
+                <p class="text-xs text-ink2 mt-0.5">Stok saat ini vs saran jumlah beli ulang</p>
+            </div>
+            <a href="ai.html" class="text-xs font-semibold text-ink hover:underline shrink-0">Detail →</a>
+        </div>
+        <div class="h-72">
+            <canvas id="aiRestockChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions -->
+<section class="card overflow-hidden" data-reveal>
+    <div class="px-4 sm:px-6 py-4 border-b border-line flex items-center justify-between gap-3">
+        <div>
+            <h3 class="text-[15px] font-semibold text-ink">Aktivitas Terakhir</h3>
+            <p class="text-xs text-ink2 mt-0.5">Riwayat barang masuk dan penjualan terbaru</p>
+        </div>
+        <a href="transactions.html" class="text-xs font-semibold text-ink hover:underline shrink-0">Semua Riwayat →</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+                    <div class="cursor-interactive p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors duration-150">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-[10px] font-bold flex items-center justify-center text-[10px] shrink-0 border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">
+                        IN
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink truncate">Beras Premium 5kg</p>
+                        <p class="text-xs text-ink2">18 Dec 2026 · Kulakan dari supplier</p>
+                    </div>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="text-sm font-bold tnum text-[#059669]">
+                        +20 karung
+                    </p>
+                    <p class="text-[11px] text-ink2 tnum">Rp 1.300.000</p>
+                </div>
+            </div>
+                    <div class="cursor-interactive p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors duration-150">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-[10px] font-bold flex items-center justify-center text-[10px] shrink-0 border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">
+                        OUT
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink truncate">Minyak Goreng 2L</p>
+                        <p class="text-xs text-ink2">18 Dec 2026 · Penjualan harian</p>
+                    </div>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="text-sm font-bold tnum text-ink">
+                        −4 botol
+                    </p>
+                    <p class="text-[11px] text-ink2 tnum">Rp 148.000</p>
+                </div>
+            </div>
+                    <div class="cursor-interactive p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors duration-150">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-[10px] font-bold flex items-center justify-center text-[10px] shrink-0 border bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]">
+                        OUT
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink truncate">Kopi Bubuk 200g</p>
+                        <p class="text-xs text-ink2">17 Dec 2026 · Penjualan harian</p>
+                    </div>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="text-sm font-bold tnum text-ink">
+                        −3 pcs
+                    </p>
+                    <p class="text-[11px] text-ink2 tnum">Rp 54.000</p>
+                </div>
+            </div>
+                    <div class="cursor-interactive p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors duration-150">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-[10px] font-bold flex items-center justify-center text-[10px] shrink-0 border bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]">
+                        IN
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink truncate">Teh Celup 25s</p>
+                        <p class="text-xs text-ink2">16 Dec 2026 · Kulakan dari supplier</p>
+                    </div>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="text-sm font-bold tnum text-[#059669]">
+                        +10 kotak
+                    </p>
+                    <p class="text-[11px] text-ink2 tnum">Rp 85.000</p>
+                </div>
+            </div>
+            </div>
+</section>
+        </main>
+
+        <footer class="px-6 lg:px-8 py-3.5 border-t border-line text-[11px] text-ink2 flex flex-col sm:flex-row items-center justify-between gap-1">
+            <span><strong class="text-ink font-semibold">StokCerdas</strong> — Manajemen stok &amp; restock untuk toko</span>
+            <span class="font-mono tnum">v2.0</span>
+        </footer>
+    </div>
+</div>
+
+<!-- Command palette (⌘K) -->
+<div id="cmdk" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true" aria-label="Cari menu">
+    <div class="absolute inset-0 bg-slate-900/20" onclick="closeCmdk()"></div>
+    <div class="relative mx-auto mt-[12vh] w-[92%] max-w-lg bg-white border border-line rounded-xl shadow-2xl overflow-hidden">
+        <div class="flex items-center gap-2.5 px-3.5 border-b border-line">
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+            <input id="cmdkInput" type="text" placeholder="Cari halaman, produk, atau aksi..." autocomplete="off"
+                   class="flex-1 py-3 text-sm text-ink placeholder:text-slate-400 bg-transparent outline-none">
+            <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded border border-line bg-[#F7F8F6] text-ink2">Esc</kbd>
+        </div>
+        <div id="cmdkList" class="max-h-72 overflow-y-auto p-1.5" data-lenis-prevent></div>
+    </div>
+</div>
+
+<script>
+    // Sidebar: mobile = drawer, desktop = collapse 220px <-> 64px (disimpan di localStorage)
+    const sidebarEl = document.getElementById('sidebar');
+    const SIDEBAR_KEY = 'sc-sidebar-collapsed';
+    if (window.innerWidth >= 1024 && localStorage.getItem(SIDEBAR_KEY) === '1') {
+        sidebarEl.classList.add('collapsed');
+    }
+    function toggleMobileSidebar() {
+        sidebarEl.classList.toggle('-translate-x-full');
+        document.getElementById('sidebarBackdrop').classList.toggle('hidden');
+    }
+    function handleSidebarToggle() {
+        if (window.innerWidth < 1024) { toggleMobileSidebar(); return; }
+        const collapsed = sidebarEl.classList.toggle('collapsed');
+        localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+    }
+    function toggleStoreMenu(e) {
+        e.stopPropagation();
+        document.getElementById('storeMenu').classList.toggle('hidden');
+    }
+    function toggleNotif() {
+        document.getElementById('notifDropdown').classList.toggle('hidden');
+    }
+    document.addEventListener('click', function(e) {
+        const dd = document.getElementById('notifDropdown');
+        if (dd && !dd.parentElement.contains(e.target)) dd.classList.add('hidden');
+        const sm = document.getElementById('storeMenu');
+        if (sm && !sm.parentElement.contains(e.target)) sm.classList.add('hidden');
+    });
+    document.addEventListener('keydown', function(e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); }
+        else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && window.innerWidth >= 1024) { e.preventDefault(); handleSidebarToggle(); }
+        else if (e.key === 'Escape') { closeCmdk(); }
+    });
+
+    // Command palette: cari halaman, aksi, dan produk dari data yang sedang dimuat halaman
+        const CMDK_PAGES = [
+        { group: 'Halaman', label: 'Dashboard', hint: 'Ringkasan stok & prioritas', href: "index.html" },
+        { group: 'Halaman', label: 'Restock AI', hint: 'Daftar belanja yang disarankan', href: "ai.html" },
+        { group: 'Halaman', label: 'Barang Masuk & Keluar', hint: 'Riwayat transaksi', href: "transactions.html" },
+        { group: 'Halaman', label: 'Produk & Stok', hint: 'Semua produk toko', href: "products.html" },
+        { group: 'Halaman', label: 'Kategori Barang', hint: 'Kelompok produk', href: "categories.html" },
+        { group: 'Halaman', label: 'Data Supplier', hint: 'Pemasok barang', href: "suppliers.html" },
+        { group: 'Aksi', label: '+ Barang Masuk', hint: 'Catat pembelian / restock', href: "transactions-create.html?type=in" },
+        { group: 'Aksi', label: '− Barang Keluar', hint: 'Catat penjualan', href: "transactions-create.html?type=out" },
+        { group: 'Aksi', label: '+ Tambah Produk', hint: 'Produk baru', href: "products-create.html" },
+        { group: 'Aksi', label: '+ Tambah Kategori', hint: 'Kategori baru', href: "categories-create.html" },
+        { group: 'Aksi', label: '+ Tambah Supplier', hint: 'Supplier baru', href: "suppliers-create.html" },
+    ];
+    const CMDK_PRODUCTS = [{"name":"Teh Celup 25s","sku":"TEH-004","meta":"TEH-004 \u00b7 sisa 0 kotak","url":"products-show.html?3"},{"name":"Minyak Goreng 2L","sku":"MGR-002","meta":"MGR-002 \u00b7 sisa 2 botol","url":"products-show.html?1"},{"name":"Kopi Bubuk 200g","sku":"KOP-001","meta":"KOP-001 \u00b7 sisa 3 pcs","url":"products-show.html?2"},{"name":"Gula Pasir 1kg","sku":"GUL-003","meta":"GUL-003 \u00b7 sisa 5 kg","url":"products-show.html?4"},{"name":"Beras Premium 5kg","sku":"BRS-005","meta":"BRS-005 \u00b7 sisa 48 karung","url":"products-show.html?5"},{"name":"Air Mineral 600ml","sku":"AIR-006","meta":"AIR-006 \u00b7 sisa 120 botol","url":"products-show.html?6"},{"name":"Susu UHT 1L","sku":"SUS-007","meta":"SUS-007 \u00b7 sisa 30 kotak","url":"products-show.html?7"},{"name":"Indomie Goreng","sku":"IND-008","meta":"IND-008 \u00b7 sisa 80 pcs","url":"products-show.html?8"}];
+    const CMDK_PRODUCTS_URL = "products.html";
+    const cmdkEl = document.getElementById('cmdk');
+    const cmdkInput = document.getElementById('cmdkInput');
+    const cmdkList = document.getElementById('cmdkList');
+    let cmdkIndex = 0;
+    function cmdkLinks() { return cmdkList.querySelectorAll('a[data-cmdk]'); }
+    function cmdkHighlight() {
+        cmdkLinks().forEach((el, j) => {
+            el.classList.toggle('bg-[#F7F8F6]', j === cmdkIndex);
+            el.classList.toggle('text-ink', j === cmdkIndex);
+            el.classList.toggle('text-ink2', j !== cmdkIndex);
+        });
+    }
+    function renderCmdk(q) {
+        const raw = (q || '').trim();
+        const words = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const match = text => words.every(w => text.toLowerCase().includes(w));
+        const pages = CMDK_PAGES.filter(it => !words.length || match(it.label + ' ' + it.hint));
+        const prods = words.length
+            ? CMDK_PRODUCTS.filter(p => match(p.name + ' ' + p.sku)).slice(0, 8).map(p => ({ group: 'Produk', label: p.name, hint: p.meta, href: p.url }))
+            : [];
+        const items = pages.concat(prods);
+        if (words.length) {
+            items.push({ group: 'Cari', label: 'Cari "' + raw + '" di semua produk', hint: 'Buka Produk & Stok', href: CMDK_PRODUCTS_URL + '?search=' + encodeURIComponent(raw) });
+        }
+        if (cmdkIndex >= items.length) cmdkIndex = 0;
+        cmdkList.innerHTML = '';
+        if (!items.length) {
+            const empty = document.createElement('p');
+            empty.className = 'px-3 py-6 text-center text-sm text-ink2';
+            empty.textContent = 'Tidak ada yang cocok.';
+            cmdkList.appendChild(empty);
+            return;
+        }
+        let lastGroup = '';
+        items.forEach((it, i) => {
+            if (it.group !== lastGroup) {
+                const heading = document.createElement('p');
+                heading.className = 'px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400';
+                heading.textContent = it.group;
+                cmdkList.appendChild(heading);
+                lastGroup = it.group;
+            }
+            const a = document.createElement('a');
+            a.href = it.href;
+            a.dataset.cmdk = '1';
+            a.className = 'cursor-interactive flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-[13px] ' + (i === cmdkIndex ? 'bg-[#F7F8F6] text-ink' : 'text-ink2 hover:bg-[#F7F8F6] hover:text-ink');
+            const left = document.createElement('span');
+            left.className = 'font-medium truncate';
+            left.textContent = it.label;
+            const right = document.createElement('span');
+            right.className = 'text-[11px] text-slate-400 truncate shrink-0 max-w-[45%]';
+            right.textContent = it.hint;
+            a.append(left, right);
+            a.addEventListener('mouseenter', () => { cmdkIndex = i; cmdkHighlight(); });
+            cmdkList.appendChild(a);
+        });
+    }
+    function moveCmdk(step) {
+        const links = cmdkLinks();
+        if (!links.length) return;
+        cmdkIndex = (cmdkIndex + step + links.length) % links.length;
+        cmdkHighlight();
+        links[cmdkIndex].scrollIntoView({ block: 'nearest' });
+    }
+    function openCmdk() {
+        cmdkEl.classList.remove('hidden');
+        cmdkIndex = 0;
+        cmdkInput.value = '';
+        renderCmdk('');
+        setTimeout(() => cmdkInput.focus(), 0);
+    }
+    function closeCmdk() { if (cmdkEl) cmdkEl.classList.add('hidden'); }
+    if (cmdkInput) {
+        cmdkInput.addEventListener('input', () => { cmdkIndex = 0; renderCmdk(cmdkInput.value); });
+        cmdkInput.addEventListener('keydown', function(e) {
+            const links = cmdkLinks();
+            if (!links.length) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); moveCmdk(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); moveCmdk(-1); }
+            else if (e.key === 'Enter') { e.preventDefault(); links[cmdkIndex].click(); }
+        });
+    }
+
+    // Tema terang / gelap (disimpan di localStorage)
+    const rootEl = document.documentElement;
+    function syncThemeIcons() {
+        const dark = rootEl.classList.contains('dark');
+        const sun = document.getElementById('iconSun'), moon = document.getElementById('iconMoon'), btn = document.getElementById('themeToggle');
+        if (sun) sun.classList.toggle('hidden', !dark);
+        if (moon) moon.classList.toggle('hidden', dark);
+        if (btn) { btn.title = dark ? 'Mode terang' : 'Mode gelap'; btn.setAttribute('aria-label', btn.title); }
+    }
+    function setTheme(theme) {
+        rootEl.classList.toggle('dark', theme === 'dark');
+        try { localStorage.setItem('sc-theme', theme); } catch (e) {}
+        syncThemeIcons();
+        window.dispatchEvent(new CustomEvent('sc-theme-change', { detail: theme }));
+    }
+    function toggleTheme() { setTheme(rootEl.classList.contains('dark') ? 'light' : 'dark'); }
+    syncThemeIcons();
+
+    // Live clock
+    (function () {
+        const timeEl = document.getElementById('sysClock');
+        const dateEl = document.getElementById('sysDate');
+        if (!timeEl) return;
+        const tick = () => {
+            const now = new Date();
+            timeEl.textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+            dateEl.textContent = now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+        };
+        tick();
+        setInterval(tick, 1000);
+    })();
+
+    // Prefetch internal links
+    document.querySelectorAll('a[href^="' + window.location.origin + '"]').forEach(link => {
+        link.addEventListener('mouseenter', () => {
+            if (link.dataset.prefetched || link.href.includes('logout')) return;
+            const tag = document.createElement('link');
+            tag.rel = 'prefetch';
+            tag.href = link.href;
+            document.head.appendChild(tag);
+            link.dataset.prefetched = '1';
+        }, { passive: true });
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.31/dist/lenis.min.js"></script>
+<script type="module">
+    import { animate, scroll, inView } from 'https://cdn.jsdelivr.net/npm/motion@15.0.3/+esm';
+    window.motion = { animate, scroll, inView };
+</script>
+<script>
+    if (window.Lenis && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // lerp 0.16 = responsif untuk wheel mouse Windows; jangan pasang data-lenis-prevent
+        // di container yang cuma overflow-x (tabel) — bikin wheel di atasnya terasa macet.
+        window.lenis = new Lenis({ autoRaf: true, lerp: 0.16, wheelMultiplier: 1, anchors: true });
+    }
+</script>
+<style>
+    .cursor-interactive {
+        transition: transform .15s ease-out, background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out, box-shadow .15s ease-out !important;
+    }
+    .cursor-interactive:hover {
+        transform: scale(1.01);
+        background-image: radial-gradient(60px circle at var(--x, 50%) var(--y, 50%), rgba(52, 211, 153, .18), transparent 80%);
+        background-repeat: no-repeat;
+    }
+    /* Sel KPI bergradasi: lapisi spotlight di atas gradasinya, jangan ditimpa */
+    .stat-cell.cursor-interactive[class~="bg-gradient-to-br"]:hover {
+        background-image: radial-gradient(60px circle at var(--x, 50%) var(--y, 50%), rgba(52, 211, 153, .18), transparent 80%), linear-gradient(to bottom right, var(--tw-gradient-stops));
+    }
+    .stat-cell:hover { z-index: 2; }
+    @media (prefers-reduced-motion: reduce) {
+        .cursor-interactive:hover,
+        .stat-cell.cursor-interactive[class~="bg-gradient-to-br"]:hover { transform: none; background-image: none; }
+    }
+</style>
+<script>
+(function () {
+    const rootEl = document.documentElement;
+    const selector = 'a, button, [role="tab"], tbody tr, .stat-cell, .p-row, .nav-link, .sb-item';
+    const mark = el => { if (el && el.classList) el.classList.add('cursor-interactive'); };
+    // Semua elemen klik yang sudah ada di DOM (sidebar, header, tab, tombol, drawer, modal, baris tabel, sel KPI)
+    document.querySelectorAll(selector).forEach(mark);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.addEventListener('mousemove', function (e) {
+        // Pelacak kursor global di root layout: selalu aktif di halaman mana pun
+        rootEl.style.setProperty('--cursor-x', e.clientX + 'px');
+        rootEl.style.setProperty('--cursor-y', e.clientY + 'px');
+        if (reduceMotion || !e.target.closest) return;
+        // Elemen yang dibuat belakangan (mis. hasil pencarian ⌘K) ikut mendapat class saat disentuh kursor
+        let el = e.target.closest('.cursor-interactive');
+        if (!el) { el = e.target.closest(selector); mark(el); }
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--x', (e.clientX - r.left) + 'px');
+        el.style.setProperty('--y', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+})();
+</script>
+<script>
+(function () {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ---------- Charts ----------
+    if (window.Chart) {
+        Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+        const chartPalette = () => {
+            const dark = document.documentElement.classList.contains('dark');
+            return {
+                text: dark ? '#9CA8A1' : '#64748B',
+                grid: dark ? '#242E29' : '#EEF2F7',
+                indigo: dark ? '#818CF8' : '#4F46E5',
+                indigoFill: dark ? 'rgba(129, 140, 248, 0.14)' : 'rgba(79, 70, 229, 0.10)',
+                emerald: dark ? '#34D399' : '#059669',
+                emeraldFill: dark ? 'rgba(52, 211, 153, 0.12)' : 'rgba(5, 150, 105, 0.10)',
+                mutedBar: dark ? '#33413A' : '#CBD5E1',
+            };
+        };
+        let pal = chartPalette();
+        Chart.defaults.color = pal.text;
+        let flowChart = null, aiChart = null;
+
+        const flowEl = document.getElementById('flowChart');
+        if (flowEl) {
+            flowChart = new Chart(flowEl.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: ["05","06","07","08","09","10","11","12","13","14","15","16","17","18"],
+                    datasets: [
+                        {
+                            label: 'Barang Keluar (Terjual)',
+                            data: [22,28,25,31,27,35,41,38,33,45,52,48,44,51],
+                            borderColor: pal.indigo,
+                            backgroundColor: pal.indigoFill,
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'Barang Masuk (Restock)',
+                            data: [30,0,40,0,25,0,50,0,0,45,0,0,60,0],
+                            borderColor: pal.emerald,
+                            backgroundColor: pal.emeraldFill,
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointRadius: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: reduce ? false : { duration: 700, easing: 'easeOutQuart' },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: pal.grid }, border: { display: false } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        const aiEl = document.getElementById('aiRestockChart');
+        if (aiEl) {
+            aiChart = new Chart(aiEl.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ["Minyak 2L","Kopi 200g","Gula 1kg","Teh 25s"],
+                    datasets: [
+                        {
+                            label: 'Stok Saat Ini',
+                            data: [2,3,5,0],
+                            backgroundColor: pal.mutedBar,
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Rekomendasi Beli AI',
+                            data: [24,12,15,9],
+                            backgroundColor: pal.indigo,
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: reduce ? false : { duration: 700, easing: 'easeOutQuart' },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: pal.grid }, border: { display: false } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        window.addEventListener('sc-theme-change', () => {
+            pal = chartPalette();
+            Chart.defaults.color = pal.text;
+            if (flowChart) {
+                flowChart.data.datasets[0].borderColor = pal.indigo;
+                flowChart.data.datasets[0].backgroundColor = pal.indigoFill;
+                flowChart.data.datasets[1].borderColor = pal.emerald;
+                flowChart.data.datasets[1].backgroundColor = pal.emeraldFill;
+                flowChart.options.scales.y.grid.color = pal.grid;
+                flowChart.update();
+            }
+            if (aiChart) {
+                aiChart.data.datasets[0].backgroundColor = pal.mutedBar;
+                aiChart.data.datasets[1].backgroundColor = pal.indigo;
+                aiChart.options.scales.y.grid.color = pal.grid;
+                aiChart.update();
+            }
+        });
+    }
+
+    // ---------- Stock bars ----------
+    requestAnimationFrame(() => {
+        document.querySelectorAll('.stock-bar > span[data-width]').forEach(el => {
+            el.style.width = Math.max(0, Math.min(100, parseFloat(el.dataset.width) || 0)) + '%';
+        });
+    });
+
+    // ---------- Reveal + counters (GSAP) ----------
+    if (window.gsap && !reduce) {
+        gsap.from('[data-reveal]', { y: 14, opacity: 0, duration: 0.5, stagger: 0.06, ease: 'power2.out', clearProps: 'all' });
+    }
+    document.querySelectorAll('[data-count]').forEach(el => {
+        const target = parseInt(el.dataset.count, 10) || 0;
+        if (reduce || !window.gsap) { el.textContent = target.toLocaleString('id-ID'); return; }
+        const obj = { v: 0 };
+        gsap.to(obj, {
+            v: target, duration: 0.9, ease: 'power2.out',
+            onUpdate: () => { el.textContent = Math.round(obj.v).toLocaleString('id-ID'); }
+        });
+    });
+
+    // ---------- Inventory: filter tabs + search + view toggle ----------
+    const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+    const viewBtns = Array.from(document.querySelectorAll('.view-btn'));
+    const items = Array.from(document.querySelectorAll('.inv-item'));
+    const rowItems = Array.from(document.querySelectorAll('#inventoryBody tr.inv-item'));
+    const searchInput = document.getElementById('inventorySearch');
+    const countEl = document.getElementById('inventoryCount');
+    const tableWrap = document.getElementById('inventoryTableWrap');
+    const gridWrap = document.getElementById('inventoryGrid');
+    const total = rowItems.length;
+    const ACTIVE_TAB = ['bg-ink', 'text-white'];
+    const IDLE_TAB = ['text-ink2', 'hover:bg-black/[0.05]', 'hover:text-ink'];
+    const ACTIVE_VIEW = ['bg-white', 'text-ink', 'shadow-sm'];
+    const IDLE_VIEW = ['text-ink2'];
+    let activeFilter = 'all';
+
+    function applyFilter() {
+        const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        items.forEach(item => {
+            const status = item.dataset.status;
+            const top = item.dataset.top === '1';
+            const matchesFilter =
+                activeFilter === 'all' ||
+                (activeFilter === 'low' && (status === 'critical' || status === 'low')) ||
+                (activeFilter === 'safe' && status === 'safe') ||
+                (activeFilter === 'top' && top);
+            const matchesQuery = !query || (item.dataset.name || '').includes(query);
+            item.classList.toggle('hidden', !(matchesFilter && matchesQuery));
+        });
+        let shown = 0;
+        rowItems.forEach(row => { if (!row.classList.contains('hidden')) shown++; });
+        if (countEl) countEl.textContent = 'Menampilkan ' + shown + ' dari ' + total + ' barang';
+    }
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            activeFilter = tab.dataset.filter;
+            tabs.forEach(t => { t.classList.remove(...ACTIVE_TAB); t.classList.add(...IDLE_TAB); });
+            tab.classList.remove(...IDLE_TAB);
+            tab.classList.add(...ACTIVE_TAB);
+            applyFilter();
+            const visible = items.filter(i => !i.classList.contains('hidden'));
+            if (window.motion && !reduce) {
+                window.motion.animate(visible, { opacity: [0, 1], y: [6, 0] }, { duration: 0.22, ease: 'ease-out' });
+            }
+        });
+    });
+
+    if (searchInput) searchInput.addEventListener('input', applyFilter);
+
+    viewBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const view = btn.dataset.view;
+            viewBtns.forEach(b => { b.classList.remove(...ACTIVE_VIEW); b.classList.add(...IDLE_VIEW); });
+            btn.classList.remove(...IDLE_VIEW);
+            btn.classList.add(...ACTIVE_VIEW);
+            if (tableWrap) tableWrap.classList.toggle('hidden', view !== 'table');
+            if (gridWrap) gridWrap.classList.toggle('hidden', view !== 'grid');
+            if (view === 'grid' && window.motion && !reduce) {
+                const visibleCards = items.filter(i => i.closest('#inventoryGrid') && !i.classList.contains('hidden'));
+                window.motion.animate(visibleCards, { opacity: [0, 1], y: [8, 0] }, { duration: 0.25, delay: 0.02, ease: 'ease-out' });
+            }
+        });
+    });
+
+    // ---------- Prioritas: tab filter + urut stok terbanyak ----------
+    const pTabs = Array.from(document.querySelectorAll('.p-tab'));
+    const pList = document.getElementById('priorityList');
+    const pRows = pList ? Array.from(pList.querySelectorAll('.p-row')) : [];
+    const pEmpty = document.getElementById('priorityEmpty');
+    const P_ACTIVE = ['bg-ink', 'text-white'];
+    const P_IDLE = ['text-ink2', 'hover:bg-black/[0.05]', 'hover:text-ink'];
+    function applyPriority(filter) {
+        if (!pList || !pRows.length) return;
+        const sorted = pRows.slice().sort((a, b) => {
+            if (filter === 'top') return (parseInt(b.dataset.stock, 10) || 0) - (parseInt(a.dataset.stock, 10) || 0);
+            return (parseInt(a.dataset.order, 10) || 0) - (parseInt(b.dataset.order, 10) || 0);
+        });
+        let shown = 0;
+        sorted.forEach(row => {
+            const match = filter === 'all' || filter === 'top' || row.dataset.pstatus === filter;
+            row.classList.toggle('hidden', !match);
+            if (match) shown++;
+            pList.appendChild(row);
+        });
+        if (pEmpty) pEmpty.classList.toggle('hidden', shown > 0);
+    }
+    pTabs.forEach(tab => tab.addEventListener('click', () => {
+        pTabs.forEach(t => {
+            t.classList.remove(...P_ACTIVE); t.classList.add(...P_IDLE);
+            t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.remove(...P_IDLE); tab.classList.add(...P_ACTIVE);
+        tab.setAttribute('aria-selected', 'true');
+        applyPriority(tab.dataset.ptab);
+    }));
+
+    // ---------- Drawer restock (slide-over dari kanan) ----------
+    const drawerOverlay = document.getElementById('restockOverlay');
+    const drawer = document.getElementById('restockDrawer');
+    const rf = {
+        id: document.getElementById('rfProductId'), name: document.getElementById('rfName'),
+        stock: document.getElementById('rfStock'), qty: document.getElementById('rfQty'),
+        unit: document.getElementById('rfUnit'), price: document.getElementById('rfPrice'),
+        total: document.getElementById('rfTotal'),
+    };
+    const rupiah = n => 'Rp ' + Math.max(0, Math.round(n || 0)).toLocaleString('id-ID');
+    function updateTotal() {
+        if (rf.total) rf.total.textContent = rupiah((parseInt(rf.qty.value, 10) || 0) * (parseInt(rf.price.value, 10) || 0));
+    }
+    function openDrawer(btn) {
+        if (!drawerOverlay || !drawer) return;
+        const d = btn.dataset;
+        rf.id.value = d.productId || '';
+        rf.name.textContent = d.productName || '—';
+        rf.stock.textContent = 'Sisa ' + (d.stock || 0) + ' ' + (d.unit || 'unit') + ' · Min ' + (d.min || 0);
+        rf.qty.value = Math.max(1, parseInt(d.qty, 10) || 1);
+        rf.unit.textContent = d.unit || 'unit';
+        rf.price.value = Math.max(0, parseInt(d.price, 10) || 0);
+        updateTotal();
+        drawerOverlay.classList.remove('hidden');
+        requestAnimationFrame(() => drawer.classList.remove('translate-x-full'));
+        setTimeout(() => rf.qty.focus(), 210);
+    }
+    function closeDrawer() {
+        if (!drawerOverlay || !drawer) return;
+        drawer.classList.add('translate-x-full');
+        setTimeout(() => drawerOverlay.classList.add('hidden'), 200);
+    }
+    document.addEventListener('click', e => {
+        const openBtn = e.target.closest('[data-restock-open]');
+        if (openBtn) { openDrawer(openBtn); return; }
+        if (e.target.closest('[data-restock-close]')) closeDrawer();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && drawerOverlay && !drawerOverlay.classList.contains('hidden')) closeDrawer();
+    });
+    if (rf.qty && rf.price) {
+        rf.qty.addEventListener('input', updateTotal);
+        rf.price.addEventListener('input', updateTotal);
+    }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Toko Baru — StokCerdas</title>
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('sc-theme');
+                if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                if (t === 'dark') document.documentElement.classList.add('dark');
+            } catch (e) {}
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+                    },
+                    colors: {
+                        canvas: 'var(--canvas)', ink: 'var(--ink)', ink2: 'var(--ink2)', line: 'var(--line)',
+                    },
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { color-scheme: light; --canvas: #F7F8F6; --card: #FFFFFF; --line: #E6E8EB; --ink: #0F172A; --ink2: #64748B; --spot: 52, 211, 153; }
+        html.dark { color-scheme: dark; --canvas: #0E1210; --card: #151B18; --line: #242E29; --ink: #F1F5F3; --ink2: #9CA8A1; --spot: 52, 211, 153; }
+        html { background: var(--canvas); }
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); background: var(--canvas); }
+        .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+
+        html.dark [class~="bg-white"] { background-color: var(--card); }
+        html.dark [class~="bg-ink"] { background-color: #132A21; color: #34D399; }
+        html.dark [class~="bg-[#F7F8F6]"] { background-color: #1A221E; }
+        html.dark [class~="bg-[#FEF2F2]"] { background-color: #2D1517; }
+        html.dark [class~="bg-[#ECFDF5]"] { background-color: #122920; }
+        html.dark [class~="hover:bg-slate-800"]:hover { background-color: #1F2A24; }
+        html.dark [class~="border-[#A7F3D0]"] { border-color: #1F4D3B; }
+        html.dark [class~="border-[#FECACA]"] { border-color: #5C2327; }
+        html.dark [class~="text-[#059669]"], html.dark [class~="text-[#047857]"], html.dark [class~="text-[#065F46]"] { color: #34D399; }
+        html.dark [class~="text-[#991B1B]"] { color: #F87171; }
+        html.dark [class~="text-slate-400"] { color: #7E8B84; }
+        html.dark [class~="to-[#E7F5EE]"] { --tw-gradient-to: #16211B var(--tw-gradient-to-position); }
+        html.dark [class~="from-[#F7F8F6]"] { --tw-gradient-from: #111714 var(--tw-gradient-from-position); }
+        html.dark [class~="via-[#F2F8F5]"] { --tw-gradient-stops: var(--tw-gradient-from), #131B17 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-canvas text-ink flex items-center justify-center p-4">
+    <button type="button" id="themeToggle" onclick="toggleTheme()" title="Mode gelap" aria-label="Ganti mode terang/gelap"
+            class="fixed top-4 right-4 z-20 p-2 rounded-[10px] border border-line bg-white text-slate-600 hover:bg-[#F7F8F6] transition-colors duration-150">
+        <svg id="iconMoon" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg id="iconSun" class="w-[18px] h-[18px] hidden" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.22 4.22l1.06 1.06M18.72 18.72l1.06 1.06M3 12h1.5M19.5 12H21M4.22 19.78l1.06-1.06M18.72 5.28l1.06-1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+    </button>
+    <div class="w-full max-w-4xl">
+        <div class="card max-w-lg mx-auto p-8 sm:p-10" style="border-radius: 14px;">
+    <div class="mb-6">
+        <div class="w-7 h-7 rounded-md bg-ink text-white flex items-center justify-center mb-4">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        </div>
+        <h2 class="text-xl font-bold tracking-tight text-ink">Daftarkan Toko Anda</h2>
+        <p class="text-sm text-ink2 mt-1">Mulai kelola stok dan daftar belanja secara otomatis.</p>
+    </div>
+
+    
+    <form method="GET" action="index.html" onsubmit="event.preventDefault(); window.location.href='index.html';" class="space-y-4">
+        <input type="hidden" name="_token" value="Ria6xbZDA5Z2R0xe9m1wLKHaErFveLOahfwouLt8" autocomplete="off">        <div>
+            <label class="block text-xs font-medium text-ink2 mb-1.5">Nama Pemilik</label>
+            <input type="text" name="name" value="" required placeholder="Contoh: Budi Santoso"
+                   class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-ink2 mb-1.5">Nama Toko / UMKM</label>
+            <input type="text" name="store_name" value="" required placeholder="Contoh: Toko Sembako Makmur"
+                   class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-ink2 mb-1.5">Email</label>
+            <input type="email" name="email" value="" required placeholder="pemilik@toko.id"
+                   class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-ink2 mb-1.5">Kata Sandi</label>
+                <input type="password" name="password" required placeholder="Min. 6 karakter"
+                       class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-ink2 mb-1.5">Konfirmasi Sandi</label>
+                <input type="password" name="password_confirmation" required placeholder="Ulangi sandi"
+                       class="w-full px-3.5 py-2.5 rounded-[10px] border border-line bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition">
+            </div>
+        </div>
+
+        <button type="submit"
+                class="w-full py-2.5 rounded-[10px] bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm">
+            Buat Akun &amp; Masuk Dashboard
+        </button>
+    </form>
+
+    <p class="mt-5 text-center text-xs text-ink2">
+        Sudah punya akun? <a href="login.html" class="text-[#047857] font-semibold hover:underline">Kembali ke Login</a>
+    </p>
+</div>
+    </div>
+    <script>
+        const rootEl = document.documentElement;
+        function syncThemeIcons() {
+            const dark = rootEl.classList.contains('dark');
+            const sun = document.getElementById('iconSun'), moon = document.getElementById('iconMoon'), btn = document.getElementById('themeToggle');
+            if (sun) sun.classList.toggle('hidden', !dark);
+            if (moon) moon.classList.toggle('hidden', dark);
+            if (btn) { btn.title = dark ? 'Mode terang' : 'Mode gelap'; btn.setAttribute('aria-label', btn.title); }
+        }
+        function toggleTheme() {
+            const dark = !rootEl.classList.contains('dark');
+            rootEl.classList.toggle('dark', dark);
+            try { localStorage.setItem('sc-theme', dark ? 'dark' : 'light'); } catch (e) {}
+            syncThemeIcons();
+        }
+        syncThemeIcons();
+    </script>
+    <style>
+    .cursor-interactive {
+        transition: transform .15s ease-out, background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out, box-shadow .15s ease-out !important;
+    }
+    .cursor-interactive:hover {
+        transform: scale(1.01);
+        background-image: radial-gradient(60px circle at var(--x, 50%) var(--y, 50%), rgba(52, 211, 153, .18), transparent 80%);
+        background-repeat: no-repeat;
+    }
+    /* Sel KPI bergradasi: lapisi spotlight di atas gradasinya, jangan ditimpa */
+    .stat-cell.cursor-interactive[class~="bg-gradient-to-br"]:hover {
+        background-image: radial-gradient(60px circle at var(--x, 50%) var(--y, 50%), rgba(52, 211, 153, .18), transparent 80%), linear-gradient(to bottom right, var(--tw-gradient-stops));
+    }
+    .stat-cell:hover { z-index: 2; }
+    @media (prefers-reduced-motion: reduce) {
+        .cursor-interactive:hover,
+        .stat-cell.cursor-interactive[class~="bg-gradient-to-br"]:hover { transform: none; background-image: none; }
+    }
+</style>
+<script>
+(function () {
+    const rootEl = document.documentElement;
+    const selector = 'a, button, [role="tab"], tbody tr, .stat-cell, .p-row, .nav-link, .sb-item';
+    const mark = el => { if (el && el.classList) el.classList.add('cursor-interactive'); };
+    // Semua elemen klik yang sudah ada di DOM (sidebar, header, tab, tombol, drawer, modal, baris tabel, sel KPI)
+    document.querySelectorAll(selector).forEach(mark);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.addEventListener('mousemove', function (e) {
+        // Pelacak kursor global di root layout: selalu aktif di halaman mana pun
+        rootEl.style.setProperty('--cursor-x', e.clientX + 'px');
+        rootEl.style.setProperty('--cursor-y', e.clientY + 'px');
+        if (reduceMotion || !e.target.closest) return;
+        // Elemen yang dibuat belakangan (mis. hasil pencarian ⌘K) ikut mendapat class saat disentuh kursor
+        let el = e.target.closest('.cursor-interactive');
+        if (!el) { el = e.target.closest(selector); mark(el); }
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--x', (e.clientX - r.left) + 'px');
+        el.style.setProperty('--y', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+})();
+</script>
+</body>
+</html>
